@@ -17,12 +17,15 @@ pvpcut edits WoW PvP clips into oldschool (2006 WarcraftMovies-era) PvP movies f
 
 ## Codebase
 
-- `pvpcut/naming.py`: the filename grammar (see `NAMING.md`, the user-facing guide). Any new tag must be added to `EFFECT_TAGS` or `TYPES` **and** documented in `NAMING.md` and the `names` command.
+- `pvpcut/naming.py`: the filename grammar: plain words with spaces (`kill best 14s slowmo vs rogue.mp4`). Old `kill_r4_@14.2_vs-rogue` names must keep parsing. `build_name()` must round-trip through `parse()` (tested). Any new word goes in `TYPES`/`EFFECT_TAGS`/aliases **and** in `NAMING.md`, the `names` command and the wizard menus.
+- `pvpcut/wizard.py`: the "Name my clips" helper. Questions in plain language, numbered choices, Enter keeps the current value, never loses a file (rename only, collision-safe).
+- `pvpcut/setup_tools.py`: checks Python/numpy/ffmpeg/Tesseract, installs with pip/winget, and adds known install folders to PATH so new installs work without reopening. Every command calls `ensure()` first.
 - `pvpcut/media.py`: ffprobe + optional Tesseract OCR of "HK: Rank (N Honor)" lines.
 - `pvpcut/beats.py`: numpy-only beat tracking (no librosa, so it installs anywhere).
 - `pvpcut/plan.py`: builds `out/plan.json`, the edit decision list. Plans are pure data; keep planning and rendering separate so plans can be hand-edited and re-rendered with `--from-plan`.
 - `pvpcut/render.py`: per-clip pass (look, slow-mo pieces, freeze, game audio) -> concat -> final pass (flashes, titles, captions, Fraps, credits, music).
-- `pvpcut/cli.py`: `init`, `check`, `plan`, `render`, `names`.
+- `pvpcut/cli.py`: menu (no arguments) plus `setup`, `init`, `label`, `check`, `plan`, `render`, `names`. Import numpy-dependent modules lazily so `setup` works before numpy is installed.
+- `pvpcut.bat`: Windows launcher; finds or installs Python, then opens the menu. Keep CRLF line endings.
 - `tests/`: pytest; run `python -m pytest -q`.
 
 ## ffmpeg gotchas we already hit
@@ -37,7 +40,7 @@ pvpcut edits WoW PvP clips into oldschool (2006 WarcraftMovies-era) PvP movies f
 
 ## Users and platform
 
-- Users are WoW players on **Windows**, not developers. Error messages must say what to do in plain words. Paths may contain spaces.
+- Users are WoW players on **Windows**, not developers. Error messages must say what to do in plain words. Paths and clip names contain spaces. Prefer menu options and questions over flags.
 - Dependencies: Python 3.10+, ffmpeg on PATH, numpy; Tesseract optional. Don't add heavy dependencies (no torch, no librosa) without asking.
 - Never overwrite files in `clips/` or `music/`; everything generated goes in `out/`.
 

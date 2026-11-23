@@ -24,7 +24,7 @@ FREEZE_SECONDS = 0.8
 # Editing
 PREROLL_MIN, PREROLL_MAX = 1.5, 3.5           # seconds before the first kill
 POSTROLL_MIN, POSTROLL_MAX = 0.8, 2.5         # seconds after the last kill ("let the kill land")
-NO_KILL_MAX = {"intro": 14.0, "broll": 6.0, "funny": 10.0, "outro": 10.0}
+NO_KILL_MAX = {"intro": 14.0, "travel": 6.0, "funny": 10.0, "outro": 10.0}
 DEFAULT_MAX_CLIP = 20.0
 MIN_CLIP = 2.0
 GAME_AUDIO_DB = -18                           # game sound under the song

@@ -1,40 +1,56 @@
 # pvpcut: oldschool WoW PvP movie editor
 
-Drop your clips and a song in a folder, name the clips the way NAMING.md says, and pvpcut cuts them into a 2006-style WarcraftMovies PvP movie:
+Drop your clips and a song in a folder, name the clips (pvpcut can do it for you by asking a few questions), and pvpcut cuts them into a 2006-style WarcraftMovies PvP movie:
 
 - 4:3, 640x480, 30 fps, with Vegas-style glow, grain and a yellow Fraps counter
 - clips ordered into a rising run (intro, small fights, big fights, finale, outro)
 - every cut and first kill lined up with the beat of the song
+- a built-in helper that names your clips for you, and a setup check that installs what's missing
 - white flashes on cuts, flashes, slow-motion and freeze frames on your best kills
 - a gold serif title card, classic captions ("1 vs 3", "vs Rogue") and credits
 
 The rules come from the **Oldschool PvP Movie Style Bible** (`docs/STYLE_BIBLE.md`, live version: https://claude.ai/artifact/9idPbgtshM5RWmWZHABrjt).
 
-## Install (Windows)
+## Start (Windows)
 
-1. **Python 3.10 or newer**: https://www.python.org/downloads/ (tick "Add python.exe to PATH" during setup).
-2. **ffmpeg**: open PowerShell and run `winget install Gyan.FFmpeg`, then open a new window.
-3. **numpy**: `pip install -r requirements.txt`
-4. Optional, for automatic kill finding: **Tesseract OCR** with `winget install UB-Mannheim.TesseractOCR`.
+1. Unzip the `pvpcut` folder anywhere.
+2. Double-click **`pvpcut.bat`**.
 
-Check it works: `python -m pvpcut names` prints the naming cheat sheet.
+That's it. The first time, pvpcut checks what it needs and offers to install anything missing, using winget (built into Windows 10 and 11):
+
+| Needed | Installed with |
+| --- | --- |
+| Python 3.10+ | `winget install Python.Python.3.12` (the launcher does this) |
+| numpy | `pip install numpy` |
+| ffmpeg | `winget install Gyan.FFmpeg` |
+| Tesseract OCR (optional, finds kills on screen) | `winget install UB-Mannheim.TesseractOCR` |
+
+You can run the check again from the menu (**7. Check / install requirements**) or with `python -m pvpcut setup`. If a tool was just installed and still isn't found, close the window and open pvpcut again.
 
 ## Make a movie
 
+From the menu:
+
+1. **Start a new movie project**: makes a folder with `clips`, `music` and `movie.json`.
+2. Copy your clips into `clips` and your song into `music`. Open `movie.json` and type your character name and so on.
+3. **Name my clips**: answer a few questions per clip (what it is, when the kills happen, how good it is) and pvpcut renames it. Or name them yourself; see NAMING.md. Example: `kill best 14s slowmo vs rogue.mp4`.
+4. **Check my clips**: shows the order and anything pvpcut didn't understand.
+5. **Make the movie**: the finished video lands in `out`.
+
+The same steps as commands (for scripts and Claude Code):
+
 ```
-python -m pvpcut init  C:\Videos\Lethe2      (creates clips\, music\, out\, movie.json, NAMING.md)
-  ...copy clips into clips\ and name them, put songs in music\, edit movie.json...
-python -m pvpcut check  C:\Videos\Lethe2     (shows how every name was read and the clip order)
-python -m pvpcut plan   C:\Videos\Lethe2     (shows the edit: what plays when, trims, effects)
-python -m pvpcut render C:\Videos\Lethe2     (makes out\<Name>_OLDSCHOOL.mp4)
+python -m pvpcut setup  [--yes] [--ocr]
+python -m pvpcut init   "C:\Videos\Lethe 2"
+python -m pvpcut label  "C:\Videos\Lethe 2"
+python -m pvpcut check  "C:\Videos\Lethe 2"
+python -m pvpcut plan   "C:\Videos\Lethe 2"
+python -m pvpcut render "C:\Videos\Lethe 2" [--detect] [--preview 60 20] [--from-plan]
 ```
 
-Or double-click `pvpcut.bat` and drag the project folder onto the window when asked.
-
-Useful options:
-
-- `--detect` reads "HK:" kill messages with OCR for clips that have no `@` kill times in their name.
-- `--preview 60 20` renders only 20 seconds starting at 1:00, to check something quickly.
+- `--detect` reads "HK:" kill messages on screen for clips with no kill times in their name (needs Tesseract).
+- `--preview 60 20` renders 20 seconds from 1:00 to check something quickly.
+- `--from-plan` renders `out/plan.json` exactly as it is, after you hand-edit it.
 
 ## movie.json
 
@@ -58,14 +74,15 @@ Useful options:
 
 | Step | File | What happens |
 | --- | --- | --- |
-| Read names | `pvpcut/naming.py` | Filename tokens become type, rating, effects, kill times, captions |
+| Read names | `pvpcut/naming.py` | Plain-word file names become type, rating, effects, kill times, captions |
+| Name clips | `pvpcut/wizard.py` | Asks questions and renames clips |
+| Setup | `pvpcut/setup_tools.py` | Finds tools, installs missing ones (pip, winget) |
 | Probe and find kills | `pvpcut/media.py` | ffprobe; optional Tesseract OCR of "HK:" lines |
 | Find the beat | `pvpcut/beats.py` | numpy-only onset detection, tempo and beat grid |
 | Plan the edit | `pvpcut/plan.py` | Order, beat-aligned trims, slow-motion pieces, freeze frames, flashes; writes `out/plan.json` |
 | Render | `pvpcut/render.py` | Each clip gets the look and effects, clips are joined, then titles, flashes, credits and the music mix are added in one final pass |
 | Style values | `pvpcut/style.py` | Every number from the bible lives here |
 
-You can hand-edit `out/plan.json` (move a trim, add a kill, change a caption) and render exactly that with `python -m pvpcut render C:\Videos\Lethe2 --from-plan`.
 
 ## Working on it with Claude Code
 

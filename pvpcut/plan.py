@@ -95,7 +95,7 @@ def load_clips(project: Path, detect: bool, log=print) -> list[Clip]:
         c.duration, c.has_audio = info["duration"], info["has_audio"]
         bad = [k for k in c.kills if k > c.duration]
         if bad:
-            c.warnings.append(f"kill time(s) {bad} are past the clip end ({c.duration:.1f}s); ignored")
+            c.warnings.append(f"kill time(s) {bad} are after the clip ends ({c.duration:.1f}s), so they are ignored")
             c.kills = [k for k in c.kills if k <= c.duration]
         if not c.kills and c.type in ("kill", "multi", "group", "duel", "finale"):
             if detect and have("tesseract"):
@@ -103,11 +103,11 @@ def load_clips(project: Path, detect: bool, log=print) -> list[Clip]:
                 c.kills = detect_kills(c.path, info["width"], info["height"])
                 c.kills_source = "ocr"
                 if not c.kills:
-                    c.warnings.append("no kills found by OCR; add @times to the name")
+                    c.warnings.append("no kills found on screen; add times like 14s to the name")
             else:
                 c.kills_source = "none"
-                c.warnings.append("no @kill times in name; clip is used without kill effects "
-                                  "(add @14.2 style times, or run with --detect and tesseract installed)")
+                c.warnings.append("no kill times in the name, so no kill effects and no beat-matching "
+                                  "(add times like 14s, or run with --detect)")
     return clips
 
 
@@ -256,7 +256,7 @@ def _plan_clip(c: Clip, t: float, B: list) -> Segment | None:
     return Segment(file=str(c.path), type=c.type, rating=c.rating, tags=sorted(c.tags),
                    src_in=round(src_in, 3), src_out=round(src_out, 3), pieces=[[round(a, 3), round(b, 3), sp] for a, b, sp in pcs],
                    freeze_at=freeze, kills_src=kills, start=round(t, 3), duration=round(dur, 3), kills=tl_kills,
-                   flash_kills=flash, caption=c.caption, mute=("nosnd" in c.tags), has_audio=c.has_audio,
+                   flash_kills=flash, caption=c.caption, mute=("mute" in c.tags), has_audio=c.has_audio,
                    bw=("bw" in c.tags), notes=" ".join(c.notes))
 
 
@@ -264,7 +264,7 @@ def describe(plan: dict) -> str:
     lines = [f"Song(s): {', '.join(plan['songs']) or 'none'}   tempo {plan['bpm']} BPM",
              f"{'#':>2}  {'start':>6}  {'len':>5}  {'type':7} {'r':1}  {'source in-out':>15}  kills  effects   file"]
     for i, s in enumerate(plan["segments"], 1):
-        fx = ",".join(x for x in s["tags"] if x in ("slowmo", "freeze", "bw", "flash", "nosnd")) or "-"
+        fx = ",".join(x for x in s["tags"] if x in ("slowmo", "freeze", "bw", "flash", "mute")) or "-"
         lines.append(f"{i:>2}  {_ts(s['start']):>6}  {s['duration']:5.1f}  {s['type']:7} {s['rating']}  "
                      f"{s['src_in']:6.1f}-{s['src_out']:<6.1f}  {len(s['kills']):>5}  {fx:9} {Path(s['file']).name}")
     lines.append(f"Credits at {_ts(plan['credits_start'])}, movie length {_ts(plan['duration'])}")

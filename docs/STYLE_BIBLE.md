@@ -87,16 +87,21 @@ Title card: **NAME**, then *~ Spec PvP ~*, then *Level range - Part N*. Credits 
 
 ## File naming for the editor
 
-Clips are named `[order]_<type>_[rating]_[effects]_[matchup]_[@kill times]_[notes].mp4`. Full guide: `NAMING.md`.
+pvpcut's **Name my clips** helper names clips by asking questions. Typed by hand, a name is plain words with spaces: `kill best 14s slowmo vs rogue.mp4`.
 
-- Types: intro, broll, funny, kill, duel, multi, group, finale, outro
-- Rating r1-r5 (drop order, placement, flashes); effects slowmo, freeze, bw, flash, nosnd, keep
-- Kill times `@14.2` / `@1m02.5`; captions `1v3`, `vs-rogue`; music as `01 Artist - Song.mp3`
+- What it is (required): intro, travel, funny, kill, duel, multi, group, finale, outro
+- Kill times: `14s`, `22.5s`, `1m05s`; these put the kill on the beat
+- How good: filler, good, best (nothing = normal)
+- Extras: slowmo, freeze, bw, flash, mute, keep
+- Opponent: `vs rogue`, `1v3`; order: a number first
+- Songs: `music/01 Artist - Song.mp3`
+
+Full guide: `NAMING.md`.
 
 ## Per-video checklist
 
 - [ ] Player name, class, spec, level range and faction confirmed
-- [ ] Clips named per NAMING.md; `pvpcut check` shows no warnings
+- [ ] Clips named (Name my clips helper, or NAMING.md); Check my clips shows no warnings
 - [ ] Songs in music/, named for the credits
 - [ ] Announcer addons off in the footage (or the player told for next time)
 - [ ] Big moments picked: flashes on the beat, slow-motion or freeze frames only where the edit allows
