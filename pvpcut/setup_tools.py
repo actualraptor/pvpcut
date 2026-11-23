@@ -134,7 +134,7 @@ def doctor(install=True, want_ocr=None, assume_yes=False, quiet=False) -> bool:
     ok = st["python"] and st["numpy"] and st["ffmpeg"]
     if not ok:
         print("\nSomething is still missing. If you just installed it, close this window and open it again."
-              "\nStill stuck? See README.md, section Install.")
+              "\nStill stuck? See README.md, section "Start (Windows)".")
     else:
         say("\nAll set." + ("" if st["tesseract"] else " (Kill finding with --detect is off until Tesseract is installed.)"))
     return ok
