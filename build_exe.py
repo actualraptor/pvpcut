@@ -15,10 +15,33 @@ HERE = Path(__file__).resolve().parent
 DIST = HERE / "dist"
 
 
+def _dlls(d):
+    """The DLLs tesseract.exe loads from its own folder (about a third of them); all of them without ldd."""
+    ldd = shutil.which("ldd")                        # comes with Git for Windows
+    out = subprocess.run([ldd, str(d / "tesseract.exe")], capture_output=True, text=True).stdout if ldd else ""
+    need = {line.split()[0].lower() for line in out.splitlines() if line.strip()}
+    every = list(d.glob("*.dll"))
+    return [f for f in every if f.name.lower() in need] if need & {f.name.lower() for f in every} else every
+
+
+def _tesseract(sep, win):
+    """Tesseract for 'Find kills' (Windows only: the Linux build asks for  sudo apt install tesseract-ocr).
+    Just the program, its DLLs and the English data, not the whole install."""
+    t = shutil.which("tesseract")
+    if not (win and t):
+        print("Tesseract not bundled: 'Find kills' will ask players to install it.")
+        return []
+    d = Path(t).parent
+    files = [d / "tesseract.exe", *_dlls(d)]
+    data = [d / "tessdata" / f for f in ("eng.traineddata", "osd.traineddata") if (d / "tessdata" / f).exists()]
+    return [a for f in files for a in ("--add-binary", f"{f}{sep}tools/tesseract")] + \
+           [a for f in data for a in ("--add-data", f"{f}{sep}tools/tesseract/tessdata")]
+
+
 def main():
     sys.path.insert(0, str(HERE))
     from pvpcut.setup_tools import refresh_path
-    refresh_path()                                   # finds a winget ffmpeg even if PATH isn't updated yet
+    refresh_path()                                   # finds a winget ffmpeg/tesseract even if PATH isn't updated yet
     tools = [shutil.which(t) for t in ("ffmpeg", "ffprobe")]
     if not all(tools):
         sys.exit("ffmpeg/ffprobe not found. Install it first:  winget install Gyan.FFmpeg")
@@ -31,6 +54,7 @@ def main():
             "--add-data", f"{HERE / 'NAMING.md'}{sep}.",
             "--collect-all", "webview",
             *[a for t in tools for a in ("--add-binary", f"{t}{sep}tools")],   # setup_tools puts tools/ on PATH
+            *_tesseract(sep, win),
             str(HERE / "pvpcut_app.py")]
     subprocess.run(args, check=True)
     app = DIST / "pvpcut"

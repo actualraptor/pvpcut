@@ -14,6 +14,7 @@ from .cli import (PROJECTS, _last, _remember, init_project, read_movie, movie_fi
                   write_movie, add_files, duplicates, similar_names, same_file_in, remove_from_movie,
                   restore_to_movie)
 from .marker import clip_info, save as save_clip, suggest
+from .media import find_kills, read_found, have
 from .naming import TYPES, EFFECT_TAGS, VIDEO_EXTS, MUSIC_EXTS, scan_folder
 
 PAGE = Path(__file__).with_name("app.html")
@@ -57,8 +58,10 @@ def project_info(p: Path) -> dict:
     clips = scan_folder(p / "clips") if (p / "clips").exists() else []
     info = []
     dup, alike = duplicates(p / "clips", VIDEO_EXTS), similar_names(p / "clips", VIDEO_EXTS)
+    found = read_found(p)
     for c in clips:
         d = clip_info(c)
+        d["found"] = found.get(c.path.name)          # kills read off the screen, not checked yet (None: not looked)
         d["warnings"] = [w for w in c.warnings if "doesn't know what this clip is" not in w]
         d["copyOf"], d["alike"] = dup.get(c.path.name), alike.get(c.path.name)
         info.append(d)
@@ -253,6 +256,11 @@ def make_handler(st: State):
                     return self._err("Pick or start a movie first.")
                 if path == "/api/suggest":                  # suggested start/end, not saved: the player checks them
                     return self._json({"marks": suggest(st.project / "clips", d["file"])})
+                if path == "/api/findkills":                # one clip at a time, so the page can show progress
+                    setup_tools.refresh_path()
+                    if not have("tesseract"):
+                        return self._err("no-ocr")
+                    return self._json({"kills": find_kills(st.project, d["file"])})
                 if path == "/api/option":                   # one movie.json switch, e.g. the tile build-up
                     cfg = read_movie(st.project)
                     cfg.update({k: bool(v) for k, v in d.items() if k in ("tiles",)})

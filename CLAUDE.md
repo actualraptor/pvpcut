@@ -24,7 +24,7 @@ pvpcut edits WoW PvP clips into oldschool (2006 WarcraftMovies-era) PvP movies f
 - Names the helpers give are saved in `<project>/clip_names.json` (`naming.save_name`/`parse_clip`); a saved name wins over the file name. **The helpers never rename or change clip files.** Hand-typed file names still work.
 - `pvpcut/wizard.py`: the same naming in the console window. Questions in plain language, numbered choices, Enter keeps the current value.
 - `pvpcut/setup_tools.py`: checks Python/numpy/ffmpeg/Tesseract, installs with pip/winget, and adds known install folders to PATH so new installs work without reopening. Every command calls `ensure()` first.
-- `pvpcut/media.py`: ffprobe + optional Tesseract OCR of "HK: Rank (N Honor)" lines.
+- `pvpcut/media.py`: ffprobe + optional Tesseract OCR of "HK: Rank (N Honor)" lines. The app's "Find kills in all clips" keeps what it finds in the movie's `found_kills.json`; saving a clip in "Name your clips" counts as checking it and removes its entry. Unchecked found kills are used at render with a warning.
 - `pvpcut/beats.py`: numpy-only beat tracking (no librosa, so it installs anywhere).
 - `pvpcut/plan.py`: builds `out/plan.json`, the edit decision list. Plans are pure data; keep planning and rendering separate so plans can be hand-edited and re-rendered with `--from-plan`.
 - `pvpcut/render.py`: per-clip pass (look, slow-mo pieces, freeze, game audio) -> concat -> final pass (flashes, titles, captions, Fraps, credits, music).

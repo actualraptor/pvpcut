@@ -18,7 +18,7 @@ def _extra_dirs():
     """Places tools land after install that may not be on PATH yet."""
     dirs = []
     here = Path(__file__).resolve().parent.parent
-    dirs += [here / "tools", here / "tools" / "bin"]
+    dirs += [here / "tools", here / "tools" / "bin", here / "tools" / "tesseract"]
     if WIN:
         la = os.environ.get("LOCALAPPDATA", "")
         pf = os.environ.get("ProgramFiles", r"C:\Program Files")
@@ -39,6 +39,9 @@ def refresh_path():
     add = [str(d) for d in _extra_dirs() if str(d) not in cur]
     if add:
         os.environ["PATH"] = os.pathsep.join(add + cur)
+    data = Path(__file__).resolve().parent.parent / "tools" / "tesseract" / "tessdata"   # the app's own Tesseract
+    if data.is_dir():
+        os.environ.setdefault("TESSDATA_PREFIX", str(data))
 
 
 def status() -> dict:

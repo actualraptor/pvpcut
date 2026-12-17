@@ -208,13 +208,12 @@ function banner() {
     "It's free and installs by itself. ",
     h("button", { class: "btn2", onclick: install }, "Install it now"), h("div", { id: "inst" })));
 }
-async function install() {
-  await api("/api/install", {});
-  const box = $("#inst");
+async function install(ocr = false, box = $("#inst")) {
+  await api("/api/install", { ocr });
   const t = setInterval(async () => {
     const j = await api("/api/job");
     box.textContent = j.error || j.phase;
-    if (!j.running) { clearInterval(t); await refresh(); render(); }
+    if (!j.running) { clearInterval(t); await refresh(); render(); }   // render() rebuilds the box's page too
   }, 1000);
 }
 async function go(i) {
@@ -388,6 +387,9 @@ function s3() {
       h("nav", { "aria-label": "Clips", class: "cliplist", id: "cliplist" }),
       h("div", {},
         h("div", { class: "row", style: "justify-content:space-between" }, h("b", { id: "clipname", style: "word-break:break-word" }), h("span", { id: "count", class: "hint" })),
+        h("div", { class: "row", style: "margin:6px 0 0" },
+          h("button", { class: "btn2", id: "findall", title: "pvpcut reads the HK lines on screen in every clip you haven't named yet; you check what it found",
+                        onclick: findAll }, "🔎 Find kills in all clips"), h("span", { id: "inst3", class: "hint" })),
         h("p", { id: "msg3", role: "status", style: "margin:4px 0 8px; min-height:1.4em" }),
         h("video", { id: "v", controls: true, preload: "auto" }), h("div", { class: "cant", id: "cant", hidden: true }),
         h("div", { class: "row", id: "killrow", style: "margin-top:12px" },
@@ -428,8 +430,9 @@ function msg3(t, ok = true) { const m = $("#msg3"); m.textContent = t; m.classNa
 function clipList() {
   const c = S.project.clips;
   $("#cliplist").replaceChildren(...c.map((x, i) => h("button", { "aria-current": i === cur ? "true" : false, onclick: () => pick(i),
-    "aria-label": x.file + (x.typed ? ", named" : ", not named yet") },
-    h("span", { class: x.typed ? "tick" : "dot", "aria-hidden": "true" }, x.typed ? "✓" : "•"), x.file)));
+    "aria-label": x.file + (x.typed ? ", named" : x.found?.length ? ", kills found, check them" : ", not named yet") },
+    h("span", { class: x.typed ? "tick" : "dot", "aria-hidden": "true", style: !x.typed && x.found?.length ? "color:var(--gold)" : "" },
+      x.typed ? "✓" : x.found?.length ? "?" : "•"), x.file)));
   $("#count").textContent = `${c.filter(x => x.typed).length} of ${c.length} named`;
 }
 function killHint() { }
@@ -453,6 +456,28 @@ function renderKills() {
       h("button", { class: "btn2", style: "padding:4px 10px", "aria-label": `Remove ${d.label} at ${fmt(m.t)}`,
                     onclick: () => { marks.splice(n, 1); dirty = true; renderKills(); } }, "×"));
   }) : [h("span", { class: "hint" }, "Nothing marked yet. Play the clip and press S, K, D, H, M or E.")]));
+}
+async function findAll() {
+  const b = $("#findall"), cl = S.project.clips;
+  const todo = cl.map((c, i) => i).filter(i => !cl[i].typed && cl[i].found == null);
+  if (!todo.length) return msg3("Every clip is already named or looked through.", null);
+  b.disabled = true;
+  let n = 0, kills = 0;
+  try {
+    for (const i of todo) {
+      msg3(`Reading the screen in clip ${++n} of ${todo.length}: ${cl[i].file} (about half a minute each)…`, null);
+      cl[i].found = (await api("/api/findkills", { file: cl[i].file })).kills;
+      kills += cl[i].found.length; clipList();
+      if (i === cur && !marks.length) await pick(cur, false);
+    }
+    msg3(`Found ${kills} kill(s) in ${todo.length} clip(s). Clips marked ? have kills to check: open each, fix or remove what's wrong, then save.`);
+  } catch (e) {
+    if (e.message === "no-ocr") {
+      msg3("Finding kills needs Tesseract OCR, a free program that reads text on screen.", false);
+      $("#inst3").replaceChildren(h("button", { class: "btn2", onclick: e2 => { e2.target.disabled = true; install(true, $("#inst3")); } }, "Install it now"));
+    } else msg3("Couldn't find kills: " + e.message, false);
+  }
+  b.disabled = false;
 }
 async function suggestMarks() {
   const c = S.project.clips[cur], b = $("#suggest");
@@ -502,11 +527,14 @@ async function pick(n, autosave = true) {
   v.src = "/video/" + encodeURIComponent(c.file);
   if (!c.playable) cantPlay();
   marks = (c.marks || c.kills.map(t => ({ t, kind: "kill", note: "" }))).map(m => ({ ...m }));
+  const found = !c.typed && !marks.length && c.found?.length;
+  if (found) { marks = c.found.map(t => ({ t, kind: "kill", note: "suggested, check it" })); dirty = true; }
   setChecked("type", c.typed ? [c.type] : []);
   setChecked("rating", [String(c.rating)]);
   setChecked("fx", c.tags);
   $("#against").value = c.against; $("#note").value = c.note;
-  msg3(c.typed ? "" : "Not named yet.", null);
+  msg3(c.typed ? "" : found ? `pvpcut found ${c.found.length} kill(s) here. Click each to watch it, fix it with ½ s or “Here”, remove wrong ones with ×, then save.`
+                       : c.found ? "pvpcut found no kills on screen here. Mark them yourself with K." : "Not named yet.", null);
   renderKills(); clipList(); killHint();
 }
 async function saveClip(next) {
@@ -520,7 +548,8 @@ async function saveClip(next) {
     if (!next) return true;
     const cl = S.project.clips, after = cl.findIndex((x, i) => i > cur && !x.typed), first = cl.findIndex(x => !x.typed);
     const n = after >= 0 ? after : first;
-    if (n >= 0) { await pick(n, false); msg3("Saved. Here's the next one."); $("#main").scrollTo(0, 0); }
+    if (n >= 0) { await pick(n, false); const t = $("#msg3").textContent;   // keep pick()'s "found N kills" hint
+                  msg3("Saved. Here's the next one." + (t === "Not named yet." ? "" : " " + t)); $("#main").scrollTo(0, 0); }
     else { clipList(); msg3("All your clips are named!"); $("#main").scrollTo(0, 0);
            if (!$("#n3")) $("#count").after(h("button", { class: "btn", id: "n3", style: "margin-left:12px", onclick: () => go(S.project.movie.name ? 4 : 3) }, "Next →")); }
     return true;

@@ -13,7 +13,7 @@ The rules come from the **Oldschool PvP Movie Style Bible** (`docs/STYLE_BIBLE.m
 
 ## Start (Windows)
 
-**Easiest: the app.** Unzip `pvpcut-windows.zip` anywhere and double-click **`pvpcut.exe`**. Python, numpy and ffmpeg are inside, so there's nothing to install.
+**Easiest: the app.** Unzip `pvpcut-windows.zip` anywhere and double-click **`pvpcut.exe`**. Python, numpy, ffmpeg and Tesseract (for finding kills) are inside, so there's nothing to install.
 
 **From the source code:** double-click **`pvpcut.bat`**. The first time, it checks what pvpcut needs and offers to install anything missing, using winget (built into Windows 10 and 11):
 
@@ -35,7 +35,7 @@ tar xzf pvpcut-linux.tar.gz
 ./pvpcut/pvpcut
 ```
 
-numpy and ffmpeg are inside. It opens in your web browser (or its own window if your system has GTK or Qt WebKit for pywebview). Built on Ubuntu 22.04, so it runs on most distros from 2022 on.
+numpy and ffmpeg are inside. For **Find kills**, also run `sudo apt install tesseract-ocr`. It opens in your web browser (or its own window if your system has GTK or Qt WebKit for pywebview). Built on Ubuntu 22.04, so it runs on most distros from 2022 on.
 
 **From the source code:** install Python 3.10+ and ffmpeg (`sudo apt install python3 python3-venv ffmpeg`, optionally `tesseract-ocr`), then run `./pvpcut.sh`. It makes a `.venv` with numpy the first time.
 
@@ -45,7 +45,7 @@ The app walks you through five steps (the list on the left shows where you are):
 
 1. **Your movie**: type a name to start a new movie, or pick one you made before. Movies are saved in `Videos\pvpcut`.
 2. **Clips and songs**: drag your clips and song into the window (or onto `pvpcut.exe`). They are copied in; the originals stay where they are.
-3. **Name your clips**: watch each clip and press **K** every time someone dies, then click what the clip is and how good it is. Your clip files are never renamed; the names are saved in `clip_names.json`.
+3. **Name your clips**: click **🔎 Find kills in all clips** and pvpcut reads the "HK:" lines on screen in every clip you haven't named yet. Clips with kills to check get a **?**: open each, fix a kill with ½ s or **Here**, remove wrong ones with ×, add missed ones with **K**, then click what the clip is and how good it is and save. Saving is what marks the kills as checked. Kills it found that nobody checked are still used when you make the movie, with a warning. Your clip files are never renamed; the names are saved in `clip_names.json`.
 4. **Title and credits**: your name, spec, levels, part and faction, with a live preview of the title card.
 5. **Make the movie**: a quick 20-second preview or the whole movie, with a progress bar. The finished video plays right there and lands in `out`.
 
@@ -93,7 +93,7 @@ The app's **Title and credits** step fills this in for you. By hand it looks lik
 | Read names | `pvpcut/naming.py` | Plain-word file names become type, rating, effects, kill times, captions |
 | Name clips | `pvpcut/wizard.py` | Asks questions and renames clips |
 | Setup | `pvpcut/setup_tools.py` | Finds tools, installs missing ones (pip, winget) |
-| Probe and find kills | `pvpcut/media.py` | ffprobe; optional Tesseract OCR of "HK:" lines |
+| Probe and find kills | `pvpcut/media.py` | ffprobe; optional Tesseract OCR of "HK:" lines; found kills wait in `found_kills.json` until the player saves the clip |
 | Find the beat | `pvpcut/beats.py` | numpy-only onset detection, tempo and beat grid |
 | Plan the edit | `pvpcut/plan.py` | Order, beat-aligned trims, slow-motion pieces, freeze frames, flashes; writes `out/plan.json` |
 | Render | `pvpcut/render.py` | Each clip gets the look and effects, clips are joined, then titles, flashes, credits and the music mix are added in one final pass |

@@ -6,7 +6,8 @@ from pathlib import Path
 
 
 def run(cmd, **kw):
-    return subprocess.run([str(c) for c in cmd], capture_output=True, text=True, **kw)
+    # utf-8 + replace: on Windows a byte the console code page can't decode leaves stdout as None
+    return subprocess.run([str(c) for c in cmd], capture_output=True, text=True, encoding="utf-8", errors="replace", **kw)
 
 
 def probe(path: Path) -> dict:
@@ -24,6 +25,33 @@ def probe(path: Path) -> dict:
 
 def have(tool: str) -> bool:
     return shutil.which(tool) is not None
+
+
+FOUND_FILE = "found_kills.json"   # kills found by reading the screen, waiting for the player to check them
+
+
+def read_found(project: Path) -> dict:
+    f = project / FOUND_FILE
+    return json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+
+
+def _write_found(project: Path, found: dict) -> None:
+    (project / FOUND_FILE).write_text(json.dumps(found, indent=1), encoding="utf-8")
+
+
+def find_kills(project: Path, file: str) -> list[float]:
+    """Read one clip's screen for kills and keep them in found_kills.json until the player checks the clip."""
+    clip = project / "clips" / Path(file).name
+    info = probe(clip)
+    kills = detect_kills(clip, info["width"], info["height"])
+    _write_found(project, {**read_found(project), clip.name: kills})
+    return kills
+
+
+def forget_found(project: Path, file: str) -> None:
+    found = read_found(project)
+    if found.pop(Path(file).name, None) is not None:
+        _write_found(project, found)
 
 
 def detect_kills(path: Path, width: int, height: int, full_frame: bool = True) -> list[float]:

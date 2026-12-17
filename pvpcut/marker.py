@@ -5,7 +5,7 @@ import re, subprocess
 from pathlib import Path
 
 from .naming import TYPES, EFFECT_TAGS, MARK_KINDS, build_name, parse_against, save_name, scan_folder
-from .media import probe
+from .media import probe, forget_found
 
 PLAYABLE = {".mp4", ".webm", ".mkv", ".mov"}      # what the app window / browser can play
 
@@ -71,7 +71,8 @@ def save(folder: Path, d: dict) -> dict:
     if d.get("type") not in TYPES:
         raise ValueError("pick what the clip is first")
     versus, matchup = parse_against(d.get("against", ""))
-    marks = [{"t": round(float(m["t"]), 2), "kind": m["kind"], "note": str(m.get("note", ""))}
+    # saving is the player's check, so a suggestion they kept is no longer "to check"
+    marks = [{"t": round(float(m["t"]), 2), "kind": m["kind"], "note": re.sub(r"^suggested, check it$", "", str(m.get("note", "")))}
              for m in d.get("marks", []) if m.get("kind") in MARK_KINDS]
     if "marks" not in d:                                 # older callers send only kill times
         marks = [{"t": round(float(k), 2), "kind": "kill", "note": ""} for k in d.get("kills", [])]
@@ -86,5 +87,6 @@ def save(folder: Path, d: dict) -> dict:
     stem = build_name(d["type"], kills, int(d.get("rating", 3)), [e for e in d.get("tags", []) if e in EFFECT_TAGS],
                       versus, matchup, d.get("order"), d.get("note", ""))
     save_name(clip, stem, marks)
+    forget_found(folder.parent, clip.name)
     c = next(c for c in scan_folder(folder) if c.path == clip)
     return {**clip_info(c), "name": stem}

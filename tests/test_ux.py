@@ -117,3 +117,15 @@ def test_app_server(tmp_path, monkeypatch):
             assert e.code == 404
     finally:
         srv.shutdown()
+
+
+def test_found_kills_cleared_when_checked(tmp_path):
+    from pvpcut import marker, media
+    (tmp_path / "clips").mkdir()
+    (tmp_path / "clips" / "fight.mp4").write_bytes(b"x")
+    media._write_found(tmp_path, {"fight.mp4": [12.5, 19.0], "other.mp4": []})
+    assert media.read_found(tmp_path)["fight.mp4"] == [12.5, 19.0]
+    got = marker.save(tmp_path / "clips", {"file": "fight.mp4", "type": "kill", "rating": 3,
+                                           "marks": [{"t": 12.5, "kind": "kill", "note": "suggested, check it"}]})
+    assert got["kills"] == [12.5] and all(m["note"] == "" for m in got["marks"])   # saving = checked
+    assert media.read_found(tmp_path) == {"other.mp4": []}

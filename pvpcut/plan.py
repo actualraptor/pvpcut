@@ -14,7 +14,7 @@ from pathlib import Path
 
 from . import style as S
 from .naming import Clip, scan_folder, MUSIC_EXTS
-from .media import probe, detect_kills, have
+from .media import probe, detect_kills, have, read_found
 from .beats import track, nearest
 
 
@@ -92,6 +92,7 @@ def _seg_len(pieces, freeze_at):
 
 def load_clips(project: Path, detect: bool, log=print) -> list[Clip]:
     clips = scan_folder(project / "clips")
+    found = read_found(project)
     for c in clips:
         info = probe(c.path)
         c.duration, c.has_audio = info["duration"], info["has_audio"]
@@ -101,7 +102,11 @@ def load_clips(project: Path, detect: bool, log=print) -> list[Clip]:
             c.kills = [k for k in c.kills if k <= c.duration]
         c.marks = [m for m in c.marks if m["t"] <= c.duration]
         if not c.events and c.type in ("kill", "multi", "group", "duel", "finale"):
-            if detect and have("tesseract"):
+            if c.path.name in found:
+                c.kills, c.kills_source = found[c.path.name], "found"
+                c.warnings.append("kills were found by reading the screen but nobody checked them yet "
+                                  "(check them in 'Name your clips')")
+            elif detect and have("tesseract"):
                 log(f"  reading HK text in {c.path.name} ...")
                 c.kills = detect_kills(c.path, info["width"], info["height"])
                 c.kills_source = "ocr"
