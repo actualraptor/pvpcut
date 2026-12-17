@@ -26,6 +26,19 @@ The rules come from the **Oldschool PvP Movie Style Bible** (`docs/STYLE_BIBLE.m
 
 Without pywebview, the app opens in your web browser instead of its own window. Run the check again with `python -m pvpcut setup`.
 
+## Start (Linux)
+
+**Easiest: the app.** Download `pvpcut-linux.tar.gz` from the latest release, then:
+
+```
+tar xzf pvpcut-linux.tar.gz
+./pvpcut/pvpcut
+```
+
+numpy and ffmpeg are inside. It opens in your web browser (or its own window if your system has GTK or Qt WebKit for pywebview). Built on Ubuntu 22.04, so it runs on most distros from 2022 on.
+
+**From the source code:** install Python 3.10+ and ffmpeg (`sudo apt install python3 python3-venv ffmpeg`, optionally `tesseract-ocr`), then run `./pvpcut.sh`. It makes a `.venv` with numpy the first time.
+
 ## Make a movie
 
 The app walks you through five steps (the list on the left shows where you are):
@@ -99,3 +112,5 @@ py -3 build_exe.py
 ```
 
 This makes `dist/pvpcut/pvpcut.exe` and `dist/pvpcut-windows.zip` (about 170 MB, mostly ffmpeg). ffmpeg is taken from your PATH (`winget install Gyan.FFmpeg`). It is GPL software: the zip includes its license and a link to its source code; keep those when you share it.
+
+The Linux app (`pvpcut-linux.tar.gz`) is built by GitHub Actions (`.github/workflows/linux.yml`) and attached to each release automatically. Run it by hand from the Actions tab to build without a release.

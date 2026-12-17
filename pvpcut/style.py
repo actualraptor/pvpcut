@@ -73,8 +73,8 @@ def _font(*cands):
     return cands[-1]
 
 SERIF = _font("C:/Windows/Fonts/georgiab.ttf", "C:/Windows/Fonts/timesbd.ttf",
-              "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf")
+              "/usr/share/fonts/TTF/DejaVuSerif-Bold.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf")
 SANS = _font("C:/Windows/Fonts/verdanab.ttf", "C:/Windows/Fonts/arialbd.ttf",
-             "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")
+             "/usr/share/fonts/TTF/DejaVuSans-Bold.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")
 
 GOLD, GREY, RED, BLUE = "0xFFD200", "0xCCCCCC", "0xC41F1F", "0x5AB0FF"

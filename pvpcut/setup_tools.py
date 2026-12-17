@@ -136,7 +136,7 @@ def doctor(install=True, want_ocr=None, assume_yes=False, quiet=False) -> bool:
     ok = st["python"] and st["numpy"] and st["ffmpeg"]
     if not ok:
         print("\nSomething is still missing. If you just installed it, close this window and open it again."
-              "\nStill stuck? See README.md, section 'Start (Windows)'.")
+              "\nStill stuck? See README.md, section 'Start'.")
     else:
         say("\nAll set." + ("" if st["tesseract"] else " (pvpcut can't find kills on screen by itself until Tesseract is installed; marking them works fine.)"))
     return ok
