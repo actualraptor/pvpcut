@@ -37,12 +37,14 @@ Patterns worth copying: a name and a numbered series; gear and odds as a story (
 | Layer | Setting | Why |
 | --- | --- | --- |
 | Aspect | Centre crop to 4:3 | Period monitors were 4:3; also trims side bars and chat |
-| Resolution | 640x480, 30 fps | WarcraftMovies upload size, Fraps-era frame rate |
+| Resolution | 960x720 (720p), 30 fps | Still 4:3; one step up from the 640x480 WarcraftMovies size so fights are readable (decided 23 Nov 2026) |
 | Grade | Gamma 1.25, contrast 1.12, saturation 1.3 | Lifts dark footage; colours pop like CRT captures |
 | Glow | Blur sigma 10, screen blend 35%, in RGB | The Sony Vegas glow everyone used |
 | Texture | Light temporal grain (6) plus an MPEG-4 pass at q7 | Fakes the Xvid rip look |
 | Fraps counter | Yellow digits 29-31, top-left | Instant 2006 signal |
 | Cut flashes | White 85% -> 45% -> 15% over 0.27 s | The classic Vegas transition |
+| Moving transitions | Push left/right, iris open, zoom in, 0.5 s, every second cut inside a section; the next clip starts 0.5 s earlier so no fight is cut short | The Vegas transition pack every 2006 movie leaned on |
+| Dip to black | Between sections (intro, fights, tile build-up, multi-kills, finale) | Marks a new chapter of the movie |
 
 ## Editing and music
 
@@ -64,9 +66,11 @@ Classic movies sold a kill with editing, not overlays: no announcer voices, no k
 | --- | --- | --- |
 | White flash | Same flash as a cut, on the killing blow | Best kills, on the beat |
 | Slow-motion | 40-50% speed for 1-2 s through the killing blow, then snap back | Fresh edits only |
-| Freeze frame | Hold the killing-blow frame 0.5-1 s | Last kill of a clip, on a hard beat |
+| Freeze frame | Hold the killing-blow frame 0.5-1 s | Last kill of a clip, on a hard beat; always on the finale's last kill, before the credits |
 | Grayscale or distortion | Desaturate or warp a shot | Intros, a big crit, the finale |
-| Punch zoom | Small 5% zoom on impact, no shake | Once or twice a minute |
+| Punch zoom | Small 5% zoom on impact | Once or twice a minute |
+| Camera shake | A short jolt that dies out in under half a second, on the killing blow | Good and best kills and the tile build-up finish only (added 23 Nov 2026) |
+| Tile build-up | A 2x2 grid that stays on screen: 2-4 fights each play in their tile up to just before the kill and freeze there with a flash; when the grid is full, every tile plays its kill at the same moment on a downbeat, with a flash and a camera shake, then the grid finishes one of three ways - the tiles slam together, blow apart off the screen, or the camera punches into the best tile - and the next clip bursts in with a flash and a shake (Vegas track motion). Each movie picks its own finish and transition order, so no two look the same | Once per movie, building into the big fights |
 | Beat sync | Land the big crit or killing blow on a drum hit | Every big moment |
 
 **Sound:** the song carries the movie. Game sounds low (about -18 dB) or muted. No added hits, booms or voice lines.

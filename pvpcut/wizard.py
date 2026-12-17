@@ -1,10 +1,11 @@
-"""Interactive helper: asks a few questions per clip and renames it to a clean pvpcut name."""
+"""Interactive helper: asks a few questions per clip and saves a clean pvpcut name for it
+(in clip_names.json; the clip file itself is never renamed)."""
 from __future__ import annotations
 import os, platform, re, subprocess, sys
 from pathlib import Path
 
-from .naming import (TYPES, EFFECT_TAGS, CLASSES, TWO_WORD, scan_folder, build_name, parse_time_input,
-                     parse, VIDEO_EXTS)
+from .naming import (TYPES, EFFECT_TAGS, scan_folder, build_name, parse_time_input,
+                     parse_clip, parse_against, save_name, VIDEO_EXTS)
 
 TYPE_MENU = ["intro", "travel", "funny", "kill", "duel", "multi", "group", "finale", "outro"]
 RATE_MENU = [(1, "filler"), (3, "normal"), (4, "good"), (5, "best")]
@@ -46,7 +47,7 @@ def _duration(path):
 
 
 def label_clip(path: Path) -> Path | None:
-    old = parse(path)
+    old = parse_clip(path)
     dur = _duration(path)
     print("\n" + "-" * 60)
     print(f"Clip: {path.name}" + (f"   ({dur:.1f} seconds)" if dur else ""))
@@ -105,15 +106,8 @@ def label_clip(path: Path) -> Path | None:
 
     print("\n5) Who is it against, or what are the odds? e.g.  rogue   or   1v3   (Enter = skip)")
     txt = input("   Against: ").strip().lower()
-    versus = matchup = None
-    if txt:
-        m = re.match(r"^(\d)\s*(?:v|vs)\s*(\d)$", txt)
-        if m:
-            matchup = f"{m.group(1)} vs {m.group(2)}"
-        else:
-            w = txt.replace("vs", "").split()
-            versus = TWO_WORD.get(tuple(w[:2])) or CLASSES.get("".join(w)) or txt.title()
-    else:
+    versus, matchup = parse_against(txt)
+    if not txt:
         versus = old.versus[3:] if old.versus else None
         matchup = old.matchup
 
@@ -122,15 +116,9 @@ def label_clip(path: Path) -> Path | None:
         note = "-".join(old.notes)
 
     new_stem = build_name(typ, kills, rating, fx, versus, matchup, old.order, note)
-    new = path.with_name(new_stem + path.suffix)
-    n = 2
-    while new.exists() and new.resolve() != path.resolve():
-        new = path.with_name(f"{new_stem} ({n}){path.suffix}")
-        n += 1
-    if new != path:
-        path.rename(new)
-    print(f"\n   Named:  {new.name}")
-    return new
+    save_name(path, new_stem, old.marks)          # keep deaths/hits/notes marked in the app
+    print(f"\n   Named:  {new_stem}")
+    return path
 
 
 def run(project: Path, all_clips=False):
@@ -148,9 +136,10 @@ def run(project: Path, all_clips=False):
         if a not in ("y", "yes", "j", "ja"):
             return
         todo = [c.path for c in clips]
-    print(f"{len(todo)} clip(s) to name. You can stop any time with Ctrl+C; finished ones stay named.")
+    print(f"{len(todo)} clip(s) to name. Your clip files are not renamed; the names are saved in "
+          f"{project / 'clip_names.json'}.\nYou can stop any time with Ctrl+C; finished ones stay named.")
     try:
         for p in todo:
             label_clip(p)
     except KeyboardInterrupt:
-        print("\nStopped. Clips named so far keep their new names.")
+        print("\nStopped. Clips named so far keep their names.")

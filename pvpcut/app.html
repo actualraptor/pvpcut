@@ -1,0 +1,663 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pvpcut</title>
+<style>
+  :root { --bg:#13100c; --side:#1a1611; --panel:#221d16; --panel2:#2a241b; --line:#3d3426; --text:#f2ead8;
+          --dim:#b3a78f; --gold:#ffd200; --gold2:#e0b400; --good:#86d686; --bad:#ff8a7a; --horde:#c41f1f; --alliance:#3d8bff; }
+  * { box-sizing:border-box; }
+  html, body { height:100%; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.5 "Segoe UI", Verdana, sans-serif; display:flex; }
+  h1, h2, h3 { font-family: Georgia, "Times New Roman", serif; font-weight:bold; }
+  button { font:inherit; }
+  :focus-visible { outline:3px solid var(--gold); outline-offset:2px; }
+
+  /* sidebar */
+  aside { width:270px; flex:none; background:var(--side); border-right:1px solid var(--line); display:flex; flex-direction:column; padding:22px 16px; }
+  .logo { font:bold 30px Georgia, serif; color:var(--gold); letter-spacing:.02em; margin:0 8px; text-shadow:0 0 18px rgba(255,210,0,.25); }
+  .tag { color:var(--dim); font-size:13px; margin:0 8px 26px; }
+  .steps { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:4px; }
+  .steps button { width:100%; display:flex; align-items:center; gap:12px; text-align:left; background:none; border:1px solid transparent;
+                  color:var(--text); padding:10px 10px; border-radius:10px; cursor:pointer; }
+  .steps button:hover { background:var(--panel); }
+  .steps button[aria-current="step"] { background:var(--panel); border-color:var(--gold); }
+  .steps button:disabled { opacity:.4; cursor:default; }
+  .num { width:30px; height:30px; flex:none; border-radius:50%; display:grid; place-items:center; font-weight:bold; font-size:14px;
+         border:2px solid var(--line); color:var(--dim); }
+  .done .num { background:var(--good); border-color:var(--good); color:#10200f; }
+  [aria-current="step"] .num { border-color:var(--gold); color:var(--gold); }
+  .done[aria-current="step"] .num { background:var(--gold); color:#1a1306; }
+  .steps small { display:block; color:var(--dim); font-size:12.5px; }
+  .cur { margin-top:auto; padding:14px 10px 0; border-top:1px solid var(--line); font-size:14px; color:var(--dim); }
+  .cur b { color:var(--text); display:block; font-size:16px; word-break:break-word; }
+  .link { background:none; border:0; color:var(--gold); padding:0; cursor:pointer; text-decoration:underline; }
+
+  /* main */
+  main { flex:1; overflow:auto; }
+  .wrap { max-width:1060px; margin:0 auto; padding:30px 36px 60px; }
+  .step-h { margin:0 0 4px; font-size:32px; color:var(--gold); }
+  .lead { color:var(--dim); margin:0 0 24px; font-size:17px; max-width:760px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:20px 22px; }
+  .row { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+  .btn { background:var(--gold); color:#1a1306; border:0; border-radius:10px; padding:12px 22px; font-weight:bold; font-size:17px; cursor:pointer; }
+  .btn:hover { background:#ffe14d; }
+  .btn:disabled { opacity:.45; cursor:default; }
+  .btn2 { background:var(--panel2); color:var(--text); border:1px solid var(--line); border-radius:10px; padding:10px 16px; cursor:pointer; }
+  .btn2:hover { border-color:var(--gold2); }
+  .next { display:flex; justify-content:flex-end; margin-top:26px; }
+  input[type=text], input[type=number] { background:var(--panel2); color:var(--text); border:1px solid var(--line); border-radius:9px; padding:10px 12px; font:inherit; width:100%; }
+  label.f { display:block; font-weight:bold; margin:14px 0 6px; }
+  label.f small { font-weight:normal; color:var(--dim); }
+  .hint { color:var(--dim); font-size:14.5px; }
+  .muted { color:var(--dim); }
+  .banner { background:#3a2a10; border:1px solid var(--gold2); border-radius:12px; padding:14px 18px; margin-bottom:22px; }
+  .err { color:var(--bad); font-weight:bold; }
+  .ok { color:var(--good); font-weight:bold; }
+  kbd { background:var(--panel2); border:1px solid var(--line); border-bottom-width:2px; border-radius:4px; padding:0 6px; font-size:13px; }
+
+  /* step 1 */
+  .movies { display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:12px; margin-top:12px; }
+  .movie { background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:14px 16px; text-align:left; color:var(--text); cursor:pointer; }
+  .movie:hover { border-color:var(--gold2); }
+  .movie b { font-family:Georgia, serif; font-size:18px; display:block; }
+  .movie.on { border-color:var(--gold); box-shadow:0 0 0 1px var(--gold) inset; }
+
+  /* step 2 */
+  .drop { border:2px dashed var(--line); border-radius:16px; padding:38px 20px; text-align:center; background:var(--panel); transition:.15s; }
+  .drop.over { border-color:var(--gold); background:#2c2412; }
+  .drop h3 { margin:0 0 6px; font-size:24px; }
+  .files { list-style:none; margin:10px 0 0; padding:0; }
+  .files li { display:flex; gap:10px; align-items:center; padding:7px 0; border-bottom:1px solid var(--line); word-break:break-word; }
+  .files li:last-child { border-bottom:0; }
+  .files .st { width:20px; flex:none; text-align:center; }
+  .bar { height:8px; background:var(--panel2); border-radius:5px; overflow:hidden; }
+  .bar > i { display:block; height:100%; width:0; background:var(--gold); transition:width .2s; }
+
+  /* step 3 */
+  .namer { display:grid; grid-template-columns:230px 1fr; gap:22px; align-items:start; }
+  .cliplist button { display:flex; gap:8px; width:100%; text-align:left; background:none; color:var(--text); border:1px solid transparent; border-radius:8px; padding:8px 10px; cursor:pointer; font-size:14.5px; word-break:break-word; }
+  .cliplist button:hover { background:var(--panel); }
+  .cliplist button[aria-current="true"] { background:var(--panel); border-color:var(--gold); }
+  .tick { color:var(--good); width:16px; flex:none; } .dot { color:var(--dim); width:16px; flex:none; }
+  video { width:100%; max-height:48vh; background:#000; border-radius:10px; display:block; }
+  .cant { padding:22px; background:var(--panel); border-radius:10px; }
+  .chip { background:var(--panel); border:1px solid var(--gold); border-radius:20px; padding:3px 4px 3px 12px; display:inline-flex; gap:4px; align-items:center; }
+  .chip button { background:none; border:0; color:var(--text); cursor:pointer; padding:0 8px; font-size:17px; }
+  .chip .t { cursor:pointer; text-decoration:underline dotted; }
+  .opts { display:grid; grid-template-columns:repeat(auto-fill, minmax(190px, 1fr)); gap:8px; }
+  .opt { display:flex; gap:8px; align-items:flex-start; background:var(--panel); border:1px solid var(--line); border-radius:9px; padding:8px 11px; cursor:pointer; }
+  .opt:has(input:checked) { border-color:var(--gold); background:#2c2412; }
+  .opt input { margin-top:5px; accent-color:var(--gold); }
+  .opt small { display:block; color:var(--dim); font-size:13px; line-height:1.35; }
+  fieldset { border:0; padding:0; margin:20px 0 0; }
+  legend { font-weight:bold; font-size:17px; margin-bottom:8px; }
+  #time { font-variant-numeric:tabular-nums; color:var(--gold); font-size:20px; }
+
+  /* step 4 */
+  .titlecard { aspect-ratio:4/3; background:radial-gradient(ellipse at center, #1d1a16, #000 75%); border-radius:10px; display:flex; flex-direction:column;
+               align-items:center; justify-content:center; text-align:center; padding:20px; border:1px solid var(--line); }
+  .tc-name { font:bold 46px Georgia, serif; color:var(--gold); text-shadow:3px 3px 0 #000, 0 0 2px #000; word-break:break-word; line-height:1.1; }
+  .tc-sub { font:24px Georgia, serif; color:#fff; margin-top:14px; text-shadow:2px 2px 0 #000; }
+  .tc-tag { font:bold 16px Verdana, sans-serif; color:#ccc; margin-top:10px; }
+  .tc-cry { font:bold 20px Georgia, serif; margin-top:28px; }
+  .seg { display:inline-flex; border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  .seg button { background:var(--panel2); color:var(--text); border:0; padding:10px 18px; cursor:pointer; }
+  .seg button[aria-pressed="true"].h { background:var(--horde); color:#fff; }
+  .seg button[aria-pressed="true"].a { background:var(--alliance); color:#fff; }
+
+  /* step 5 */
+  .checks { list-style:none; padding:0; margin:0; }
+  .checks li { padding:6px 0; display:flex; gap:10px; }
+  details summary { cursor:pointer; color:var(--dim); }
+  pre { white-space:pre-wrap; background:#0c0a07; border:1px solid var(--line); border-radius:8px; padding:12px; font-size:12.5px; max-height:280px; overflow:auto; }
+  .big-bar { height:14px; border-radius:8px; }
+
+  @media (max-width: 900px) { aside { width:210px; } .grid2, .namer { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<aside>
+  <div class="logo">pvpcut</div>
+  <div class="tag">Oldschool WoW PvP movies, 2006 style</div>
+  <ol class="steps" id="steps"></ol>
+  <div class="cur" id="cur"></div>
+</aside>
+<main id="main"><div class="wrap">
+  <div id="banner"></div>
+  <section id="s1" hidden></section>
+  <section id="s2" hidden></section>
+  <section id="s3" hidden></section>
+  <section id="s4" hidden></section>
+  <section id="s5" hidden></section>
+</div></main>
+
+<script>
+const $ = s => document.querySelector(s);
+const h = (tag, attrs = {}, ...kids) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (k === "class") e.className = v;
+    else if (v !== false && v != null) e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const k of kids.flat()) if (k != null && k !== false) e.append(k.nodeType ? k : document.createTextNode(k));
+  return e;
+};
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : { method: "POST", body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || "Something went wrong.");
+  return j;
+}
+const NO_KILLS = new Set(["intro", "travel", "outro"]);
+const STEPS = [
+  ["Your movie", "Start one or pick one"],
+  ["Clips and songs", "Drop them in"],
+  ["Name your clips", "Mark the kills"],
+  ["Title and credits", "Your name on screen"],
+  ["Make the movie", "Preview, then render"],
+];
+let S = null, step = 0;
+
+/* ---------- state + sidebar ---------- */
+function doneFlags() {
+  const p = S.project, c = p?.clips || [];
+  return [!!p, c.length > 0 && (p.songs || []).length > 0, c.length > 0 && c.every(x => x.typed),
+          !!p?.movie?.name, !!p?.result];
+}
+async function refresh() { S = await api("/api/state"); sidebar(); banner(); }
+// Files copied in with Explorer (not by dropping) show up when you come back to the window, or within a few seconds.
+let rescanning = false;
+async function rescan() {
+  if (rescanning || !S?.project) return;
+  rescanning = true;
+  try {
+    const before = JSON.stringify([S.project.clips.map(c => c.file), S.project.songs]);
+    const keep = step === 2 && cur >= 0 ? S.project.clips[cur]?.file : null;
+    await refresh();
+    if (JSON.stringify([S.project.clips.map(c => c.file), S.project.songs]) === before) return;
+    if (step === 1) s2Lists();
+    else if (step === 2) { const i = S.project.clips.findIndex(c => c.file === keep); if (i >= 0) cur = i; clipList(); }
+    else if (step === 4 && !$("#make")?.disabled) s5();
+  } finally { rescanning = false; }
+}
+window.addEventListener("focus", rescan);
+document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && rescan());
+setInterval(() => step === 1 && rescan(), 3000);
+function sidebar() {
+  const d = doneFlags();
+  $("#steps").replaceChildren(...STEPS.map(([t, sub], i) => h("li", {},
+    h("button", { class: d[i] ? "done" : "", "aria-current": i === step ? "step" : false, disabled: i > 0 && !S.project,
+                  onclick: () => go(i) },
+      h("span", { class: "num", "aria-hidden": "true" }, d[i] ? "✓" : String(i + 1)),
+      h("span", {}, t, h("small", {}, d[i] ? "Done" : sub))))));
+  $("#cur").replaceChildren(...(S.project ? ["Working on", h("b", {}, S.project.name),
+    h("button", { class: "link", style: "font-size:12.5px; text-align:left; word-break:break-all; display:block; margin:4px 0 8px",
+                  title: "Open this movie's folder", onclick: () => api("/api/open", { what: "project" }) }, S.project.path),
+    h("button", { class: "link", onclick: () => go(0) }, "Switch movie")] : ["No movie open yet"]));
+}
+function banner() {
+  const n = S.needs, b = $("#banner");
+  if (n.numpy && n.ffmpeg) return b.replaceChildren();
+  const what = [!n.ffmpeg && "ffmpeg (makes the video)", !n.numpy && "numpy (finds the beat)"].filter(Boolean).join(" and ");
+  b.replaceChildren(h("div", { class: "banner", role: "alert" },
+    h("b", {}, "pvpcut needs " + what + " before it can make movies. "),
+    "It's free and installs by itself. ",
+    h("button", { class: "btn2", onclick: install }, "Install it now"), h("div", { id: "inst" })));
+}
+async function install() {
+  await api("/api/install", {});
+  const box = $("#inst");
+  const t = setInterval(async () => {
+    const j = await api("/api/job");
+    box.textContent = j.error || j.phase;
+    if (!j.running) { clearInterval(t); await refresh(); render(); }
+  }, 1000);
+}
+async function go(i) {
+  if (step === 2 && i !== 2 && dirty && cur >= 0 && checked("type").length) await saveClip(false);
+  step = i; sidebar(); render(); $("#main").scrollTo(0, 0);
+}
+// Files dropped anywhere in the window go into the movie (and stop the window from opening them itself).
+document.addEventListener("dragover", e => e.preventDefault());
+document.addEventListener("drop", async e => {
+  e.preventDefault();
+  const files = [...(e.dataTransfer?.files || [])];
+  if (!files.length || !S?.project) return;
+  if (step !== 1) await go(1);
+  upload(files);
+});
+function render() {
+  for (let i = 0; i < 5; i++) $("#s" + (i + 1)).hidden = i !== step;
+  [s1, s2, s3, s4, s5][step]();
+}
+const head = (t, lead) => [h("h1", { class: "step-h" }, t), h("p", { class: "lead" }, lead)];
+const nextBtn = (label, i) => h("div", { class: "next" }, h("button", { class: "btn", onclick: () => go(i) }, label + " →"));
+
+/* ---------- 1. movie ---------- */
+function s1() {
+  const msg = h("p", { class: "err", role: "alert" });
+  const name = h("input", { type: "text", id: "newname", placeholder: "e.g. Lethe Part II", maxlength: 60,
+                            onkeydown: e => e.key === "Enter" && create() });
+  async function create() {
+    try { await api("/api/project/new", { name: name.value }); await refresh(); go(1); }
+    catch (e) { msg.textContent = e.message; }
+  }
+  async function open(path) {
+    try { await api("/api/project/open", { path }); await refresh(); go(firstTodo()); }
+    catch (e) { msg.textContent = e.message; }
+  }
+  async function other() {
+    try {
+      if (S.nativeWindow) { const r = await api("/api/pick-folder", {}); if (r.path) open(r.path); return; }
+    } catch (e) {}
+    const p = prompt("Paste the path of the movie folder (the one that has a 'clips' folder inside):");
+    if (p) open(p);
+  }
+  $("#s1").replaceChildren(...head("Your movie", "Each movie gets its own folder with your clips, songs and the finished video. Start a new one, or pick one you made before."),
+    h("div", { class: "card" },
+      h("label", { class: "f", for: "newname" }, "Start a new movie ", h("small", {}, "(a name just for you, like the part number)")),
+      h("div", { class: "row" }, h("div", { style: "flex:1; min-width:240px" }, name), h("button", { class: "btn", onclick: create }, "Start")),
+      h("p", { class: "hint" }, "It's saved in " + S.projectsHome + "."), msg),
+    h("h2", { style: "margin:30px 0 4px" }, "Your movies"),
+    S.projects.length ? h("div", { class: "movies" }, S.projects.map(p => h("button", {
+        class: "movie" + (S.project?.path === p.path ? " on" : ""), onclick: () => open(p.path) },
+        h("b", {}, p.name), h("span", { class: "hint" }, S.project?.path === p.path ? "Open now" : "Open")))) :
+      h("p", { class: "muted" }, "None yet."),
+    h("p", {}, h("button", { class: "btn2", onclick: other }, "Open a movie from another folder…")),
+    ...(S.project ? [nextBtn("Next: clips and songs", 1)] : []));
+  if (!S.project) name.focus();
+}
+function firstTodo() { const d = doneFlags(); const i = d.findIndex(x => !x); return i < 0 ? 4 : i; }
+
+/* ---------- 2. clips and songs ---------- */
+function s2() {
+  const p = S.project;
+  const input = h("input", { type: "file", multiple: true, accept: "video/*,audio/*,.mkv,.flv,.wmv", hidden: true,
+                             onchange: e => upload([...e.target.files]) });
+  const prog = h("div", { "aria-live": "polite", id: "prog" });
+  const drop = h("div", { class: "drop", id: "drop" },
+    h("h3", {}, "Drop your clips and songs here"),
+    h("p", { class: "muted", style: "margin:0 0 14px" }, "Videos go to your clips, music goes to your songs. Your files are copied: the originals stay where they are."),
+    h("button", { class: "btn", onclick: () => input.click() }, "Choose files…"), input, prog);
+  for (const ev of ["dragenter", "dragover"]) drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); });
+  for (const ev of ["dragleave", "drop"]) drop.addEventListener(ev, () => drop.classList.remove("over"));
+  $("#s2").replaceChildren(...head("Clips and songs", "Drag your recorded fights and the song you want to cut to into this window. You can add more any time."),
+    drop, h("div", { id: "toast", "aria-live": "polite" }), h("div", { class: "grid2", style: "margin-top:22px", id: "lists" }),
+    h("p", { class: "hint", style: "margin-top:14px" }, "Remove only takes the file out of this movie: it goes to the movie's “removed” folder, and your original recordings aren't touched."),
+    h("p", { class: "hint", style: "margin-top:14px" }, "Recording tips: keep the fight in the middle of the screen (the edges get cut for the 4:3 picture), record a few seconds before and after each fight, and turn off announcer addons. Songs play in name order: start their names with 01, 02 to choose."),
+    h("div", { class: "next" }, h("button", { class: "btn", id: "n2", onclick: () => go(2) }, "Next: name your clips →")));
+  s2Lists();
+}
+async function upload(files) {
+    const prog = $("#prog");
+    if (!files.length || !prog) return;
+    const rows = files.map(f => {
+      const bar = h("i"); const st = h("span", { class: "hint" }, "waiting");
+      prog.append(h("div", { style: "text-align:left; margin-top:12px" }, h("div", { class: "row", style: "justify-content:space-between" }, h("span", {}, f.name), st), h("div", { class: "bar" }, bar)));
+      return { f, bar, st };
+    });
+    for (const r of rows) {
+      r.st.textContent = "copying…";
+      try {
+        const j = await new Promise((ok, bad) => {
+          const x = new XMLHttpRequest();
+          x.open("POST", "/api/upload/" + encodeURIComponent(r.f.name));
+          x.upload.onprogress = e => { if (e.lengthComputable) r.bar.style.width = (100 * e.loaded / e.total) + "%"; };
+          x.onload = () => { const j = JSON.parse(x.responseText || "{}"); x.status < 300 ? ok(j) : bad(new Error(j.error)); };
+          x.onerror = () => bad(new Error("copy stopped"));
+          x.send(r.f);
+        });
+        r.bar.style.width = "100%";
+        r.st.textContent = j.sameAs ? `already in this movie as “${j.sameAs}”, skipped` :
+          j.skipped ? "already in this movie" : (j.kind === "music" ? "added to songs" : "added to clips");
+        r.st.className = "ok";
+      } catch (e) { r.st.textContent = e.message; r.st.className = "err"; }
+    }
+    await refresh(); s2Lists();
+}
+async function removeFile(kind, file) {
+  try {
+    const j = await api("/api/remove", { kind, file });
+    await refresh(); s2Lists();
+    const undo = h("button", { class: "btn2", onclick: async () => {
+      try { await api("/api/restore", { kind, file, removedAs: j.removedAs }); await refresh(); s2Lists(); toast(`“${file}” is back.`); }
+      catch (e) { toast(e.message, true); } } }, "Undo");
+    toast([`Removed “${file}” from this movie. `, undo]);
+  } catch (e) { toast(e.message, true); }
+}
+function toast(content, bad = false) {
+  $("#toast").replaceChildren(h("div", { class: "banner", role: "status", style: "display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin:16px 0 0" + (bad ? "; border-color:var(--bad)" : "") },
+    ...[content].flat()));
+}
+function fileRow(kind, name, main, flag) {
+  return h("li", {}, h("span", { class: "st", "aria-hidden": "true" }, kind === "clips" ? "🎬" : "♪"),
+    h("span", { style: "flex:1" }, main, flag ? h("span", { style: "display:block; color:var(--gold); font-size:13.5px" }, flag) : null),
+    h("button", { class: "btn2", style: "padding:4px 10px; font-size:13.5px", title: "Remove from this movie",
+                  "aria-label": `Remove ${name} from this movie`, onclick: () => removeFile(kind, name) }, "Remove"));
+}
+function s2Lists() {
+  const p = S.project;
+  const dupes = p.clips.filter(c => c.copyOf);
+  const flagOf = c => c.copyOf ? `⚠ Same video as “${c.copyOf}”` : c.alike ? `⚠ Maybe another version of “${c.alike}”` : null;
+  const clips = h("div", { class: "card" }, h("h3", { style: "margin:0" }, `Clips (${p.clips.length})`),
+    h("div", { class: "hint", style: "word-break:break-all" }, p.path + "\\clips"),
+    dupes.length ? h("p", { style: "margin:8px 0" }, h("button", { class: "btn2", onclick: async () => {
+      for (const c of dupes) await api("/api/remove", { kind: "clips", file: c.file }).catch(() => {});
+      await refresh(); s2Lists(); toast(`Removed ${dupes.length} duplicate clip(s). They're in the movie's “removed” folder if you need them back.`);
+    } }, `Remove ${dupes.length} exact duplicate(s)`)) : null,
+    p.clips.length ? h("ul", { class: "files", style: "max-height:360px; overflow:auto" },
+      p.clips.map(c => fileRow("clips", c.file, c.file, flagOf(c)))) : h("p", { class: "muted" }, "No clips yet."),
+    h("button", { class: "link", onclick: () => api("/api/open", { what: "clips" }) }, "Open the clips folder"));
+  const songs = h("div", { class: "card" }, h("h3", { style: "margin:0" }, `Songs (${p.songs.length})`),
+    h("div", { class: "hint", style: "word-break:break-all" }, p.path + "\\music"),
+    p.songs.length ? h("ul", { class: "files" }, p.songs.map(s => fileRow("music", s.file,
+      h("span", {}, s.file, h("br"), h("span", { class: "hint" }, "In the credits as “" + s.title + "”")),
+      s.copyOf ? `⚠ Same song as “${s.copyOf}”` : null))) :
+      h("p", { class: "muted" }, "No song yet. The song decides every cut, so add one."),
+    h("button", { class: "link", onclick: () => api("/api/open", { what: "music" }) }, "Open the songs folder"));
+  $("#lists").replaceChildren(clips, songs);
+  $("#n2").disabled = !p.clips.length;
+}
+
+/* ---------- 3. name clips ---------- */
+let cur = -1, marks = [], dirty = false;
+// What a player can mark while watching. Only kills go on the beat and get flashes; the rest keep the cut around them.
+const KINDS = {
+  start:  { label: "Fight starts", key: "s", icon: "▶", color: "var(--good)", help: "the first hit: the cut opens just before it" },
+  kill:  { label: "Kill",    key: "k", icon: "⚔", color: "var(--gold)",     help: "someone you kill dies" },
+  death:  { label: "I die",   key: "d", icon: "☠", color: "var(--bad)",      help: "you die: a fail, or how the fight ends" },
+  hit:    { label: "Big hit", key: "h", icon: "✹", color: "#ff9a3c",         help: "a big crit or hit worth seeing" },
+  moment: { label: "Moment",  key: "m", icon: "★", color: "var(--alliance)", help: "anything else to keep in the cut" },
+  end:    { label: "Fight over", key: "e", icon: "■", color: "var(--dim)",   help: "the fight is done: the cut ends here" },
+};
+function s3() {
+  const p = S.project;
+  if (!p.clips.length) {
+    $("#s3").replaceChildren(...head("Name your clips", "Add some clips first."), h("button", { class: "btn", onclick: () => go(1) }, "← Add clips"));
+    return;
+  }
+  const opts = (name, items, type, label, desc) => h("div", { class: "opts" }, items.map(it => h("label", { class: "opt" },
+    h("input", { type, name, value: it.id, onchange: () => { dirty = true; if (name === "type") killHint(); } }),
+    h("span", {}, h("b", {}, label(it)), desc(it) ? h("small", {}, desc(it)) : null))));
+  $("#s3").replaceChildren(...head("Name your clips", "Watch each clip and mark what happens: S when the fight starts (the first hit), E when it is over, K when someone you kill dies, D when you die, H for a big hit, M for anything else. Without S, pvpcut shows 4 to 16 seconds of fight before the first kill, more for better clips. Kills land on the beat of your song; the cut keeps every marked moment in view. Add a note to any marker to remember what it was."),
+    h("div", { class: "namer" },
+      h("nav", { "aria-label": "Clips", class: "cliplist", id: "cliplist" }),
+      h("div", {},
+        h("div", { class: "row", style: "justify-content:space-between" }, h("b", { id: "clipname", style: "word-break:break-word" }), h("span", { id: "count", class: "hint" })),
+        h("p", { id: "msg3", role: "status", style: "margin:4px 0 8px; min-height:1.4em" }),
+        h("video", { id: "v", controls: true, preload: "auto" }), h("div", { class: "cant", id: "cant", hidden: true }),
+        h("div", { class: "row", id: "killrow", style: "margin-top:12px" },
+          ...Object.entries(KINDS).map(([k, d]) => h("button", { class: k === "kill" ? "btn" : "btn2", title: d.help,
+              style: k === "kill" ? "" : `border-color:${d.color}`, onclick: () => addMark($("#v").currentTime || 0, k) },
+            h("span", { "aria-hidden": "true", style: k === "kill" ? "" : `color:${d.color}` }, d.icon + " "), `${d.label} (${d.key.toUpperCase()})`)),
+          h("span", { id: "time" }, "0.0 s"),
+          h("button", { class: "btn2", id: "suggest", title: "pvpcut guesses where the fight starts and ends from your kills and the picture; you check them",
+                        onclick: suggestMarks }, "✨ Suggest start & end")),
+        h("p", { class: "hint", id: "khint", style: "margin:6px 0 0" }, h("kbd", {}, "Space"), " play/pause  ", h("kbd", {}, "←"), h("kbd", {}, "→"), " 1 second  ", h("kbd", {}, ","), h("kbd", {}, "."), " 1 frame"),
+        h("div", { id: "kills", style: "margin-top:10px", "aria-live": "polite" }),
+        h("div", { class: "row", style: "margin-top:8px" }, h("label", { for: "typed", class: "hint" }, "Or type the seconds:"),
+          h("input", { type: "text", id: "typed", placeholder: "14  22.5  1:05", style: "width:160px", onkeydown: e => e.key === "Enter" && typedAdd() }),
+          h("select", { id: "typedkind", "aria-label": "What happens then", class: "btn2", style: "padding:8px" },
+            ...Object.entries(KINDS).map(([k, d]) => h("option", { value: k }, d.label))),
+          h("button", { class: "btn2", onclick: typedAdd }, "Add")),
+        h("fieldset", {}, h("legend", {}, "What is in this clip?"), opts("type", S.types, "radio", t => t.id, t => t.desc)),
+        h("fieldset", {}, h("legend", {}, "How good is it? ", h("small", { class: "hint" }, "Better clips play later. Good and best kills get a white flash.")),
+          opts("rating", S.ratings, "radio", r => r.label, () => "")),
+        h("fieldset", {}, h("legend", {}, "Extras ", h("small", { class: "hint" }, "(optional, for your best moments)")), opts("fx", S.effects, "checkbox", f => f.id, f => f.desc)),
+        h("div", { class: "grid2", style: "margin-top:6px" },
+          h("div", {}, h("label", { class: "f", for: "against" }, "Who is it against? ", h("small", {}, "(shown for 3 s)")),
+            h("input", { type: "text", id: "against", placeholder: "rogue, death knight or 1v3", oninput: () => dirty = true })),
+          h("div", {}, h("label", { class: "f", for: "note" }, "Note for yourself ", h("small", {}, "(not in the movie)")),
+            h("input", { type: "text", id: "note", placeholder: "e.g. tarren mill gank", oninput: () => dirty = true }))),
+        h("div", { class: "next", style: "gap:12px" },
+          h("button", { class: "btn", onclick: () => saveClip(true) }, "Save and go to the next clip →")))));
+  const v = $("#v");
+  v.addEventListener("timeupdate", () => $("#time").textContent = fmt(v.currentTime));
+  v.addEventListener("error", () => { if (cur >= 0 && v.getAttribute("src")) cantPlay(); });
+  const first = p.clips.findIndex(c => !c.typed);
+  pick(cur >= 0 && cur < p.clips.length ? cur : (first >= 0 ? first : 0), false);
+}
+const fmt = t => (t >= 60 ? Math.floor(t / 60) + ":" + (t % 60).toFixed(1).padStart(4, "0") : t.toFixed(1)) + " s";
+const checked = n => [...document.querySelectorAll(`input[name=${n}]:checked`)].map(i => i.value);
+const setChecked = (n, vals) => document.querySelectorAll(`input[name=${n}]`).forEach(i => i.checked = vals.includes(i.value));
+function msg3(t, ok = true) { const m = $("#msg3"); m.textContent = t; m.className = ok === null ? "hint" : ok ? "ok" : "err"; }
+function clipList() {
+  const c = S.project.clips;
+  $("#cliplist").replaceChildren(...c.map((x, i) => h("button", { "aria-current": i === cur ? "true" : false, onclick: () => pick(i),
+    "aria-label": x.file + (x.typed ? ", named" : ", not named yet") },
+    h("span", { class: x.typed ? "tick" : "dot", "aria-hidden": "true" }, x.typed ? "✓" : "•"), x.file)));
+  $("#count").textContent = `${c.filter(x => x.typed).length} of ${c.length} named`;
+}
+function killHint() { }
+function renderKills() {
+  marks.sort((a, b) => a.t - b.t);
+  $("#kills").replaceChildren(...(marks.length ? marks.map((m, n) => {
+    const d = KINDS[m.kind];
+    return h("div", { class: "row", style: `gap:8px; padding:6px 10px; margin-bottom:6px; background:var(--panel); border-left:4px solid ${d.color}; border-radius:8px` },
+      h("span", { style: `color:${d.color}; width:1.2em`, "aria-hidden": "true" }, d.icon),
+      h("button", { class: "link", style: "color:var(--text); min-width:120px; text-align:left", title: "Jump there",
+                    onclick: () => { const v = $("#v"); v.currentTime = Math.max(0, m.t - 2); v.play(); } }, `${d.label} at ${fmt(m.t)}`),
+      ...[[-0.5, "−½ s"], [0.5, "+½ s"]].map(([dt, lab]) => h("button", { class: "btn2", style: "padding:4px 8px; font-size:13px",
+          "aria-label": `Move ${d.label} ${dt < 0 ? "earlier" : "later"} by half a second`,
+          onclick: () => { m.t = Math.max(0, Math.round((m.t + dt) * 100) / 100); m.note = (m.note || "").replace(/^suggested, check it$/, ""); dirty = true;
+                           renderKills(); const v = $("#v"); v.currentTime = Math.max(0, m.t - 1.5); v.play(); } }, lab)),
+      h("button", { class: "btn2", style: "padding:4px 8px; font-size:13px", title: "Move it to where the video is now",
+          onclick: () => { m.t = Math.round(($("#v").currentTime || 0) * 100) / 100; m.note = (m.note || "").replace(/^suggested, check it$/, ""); dirty = true; renderKills(); } }, "Here"),
+      h("input", { type: "text", value: m.note || "", placeholder: "note (optional), e.g. pyro crit", "aria-label": `Note for ${d.label} at ${fmt(m.t)}`,
+                   style: `flex:1; min-width:140px; padding:6px 10px${/^suggested/.test(m.note || "") ? "; border-color:var(--gold)" : ""}`,
+                   oninput: e => { m.note = e.target.value; dirty = true; } }),
+      h("button", { class: "btn2", style: "padding:4px 10px", "aria-label": `Remove ${d.label} at ${fmt(m.t)}`,
+                    onclick: () => { marks.splice(n, 1); dirty = true; renderKills(); } }, "×"));
+  }) : [h("span", { class: "hint" }, "Nothing marked yet. Play the clip and press S, K, D, H, M or E.")]));
+}
+async function suggestMarks() {
+  const c = S.project.clips[cur], b = $("#suggest");
+  if (!marks.some(m => ["kill", "death", "hit", "moment"].includes(m.kind)))
+    return msg3("Mark at least one kill (K) or death (D) first: the suggestion works from those.", false);
+  b.disabled = true; b.textContent = "Looking…";
+  try {
+    const { marks: got } = await api("/api/suggest", { file: c.file });
+    marks = marks.filter(m => !["start", "end"].includes(m.kind)).concat(got);
+    dirty = true; renderKills();
+    msg3("Suggested where the fight starts and ends. Click each to watch it, nudge with ½ s or “Here”, then save.", null);
+  } catch (e) { msg3("Couldn't suggest: " + e.message, false); }
+  b.disabled = false; b.textContent = "✨ Suggest start & end";
+}
+function addMark(t, kind = "kill") {
+  t = Math.round(t * 100) / 100;
+  if (marks.some(m => m.kind === kind && Math.abs(m.t - t) < 0.3)) return;   // a double press, not a second moment
+  marks.push({ t, kind, note: "" }); dirty = true; renderKills();
+}
+function parseTimes(s) {
+  const out = [];
+  for (let w of s.split(/[\s,;]+/)) {
+    if (!w) continue;
+    w = w.toLowerCase().replace(/s$/, "");
+    const m = w.match(/^(\d+)[:m](\d+(?:\.\d+)?)$/);
+    if (m) out.push(+m[1] * 60 + +m[2]); else if (/^\d+(\.\d+)?$/.test(w)) out.push(+w); else return null;
+  }
+  return out;
+}
+function typedAdd() {
+  const t = parseTimes($("#typed").value);
+  if (!t) return msg3("Write seconds like 14 or 14.5, or minutes like 1:05.", false);
+  t.forEach(x => addMark(x, $("#typedkind").value)); $("#typed").value = "";
+}
+function cantPlay() {
+  const c = S.project.clips[cur], v = $("#v");
+  v.hidden = true; v.removeAttribute("src"); $("#killrow").hidden = true;
+  const box = $("#cant"); box.hidden = false;
+  box.textContent = `This kind of video (.${c.file.split(".").pop()}) can't be played here. You can still fill in everything below and type the kill times in seconds. Tip: record as .mp4 next time.`;
+}
+async function pick(n, autosave = true) {
+  if (autosave && dirty && cur >= 0 && checked("type").length) await saveClip(false);
+  cur = n; dirty = false;
+  const c = S.project.clips[n], v = $("#v");
+  $("#clipname").textContent = c.file;
+  $("#cant").hidden = true; v.hidden = false; $("#killrow").hidden = false;
+  v.src = "/video/" + encodeURIComponent(c.file);
+  if (!c.playable) cantPlay();
+  marks = (c.marks || c.kills.map(t => ({ t, kind: "kill", note: "" }))).map(m => ({ ...m }));
+  setChecked("type", c.typed ? [c.type] : []);
+  setChecked("rating", [String(c.rating)]);
+  setChecked("fx", c.tags);
+  $("#against").value = c.against; $("#note").value = c.note;
+  msg3(c.typed ? "" : "Not named yet.", null);
+  renderKills(); clipList(); killHint();
+}
+async function saveClip(next) {
+  const type = checked("type")[0];
+  if (!type) { msg3("Pick what is in this clip first.", false); document.querySelector("input[name=type]").focus(); return false; }
+  const c = S.project.clips[cur];
+  try {
+    const j = await api("/api/save", { file: c.file, type, marks, rating: +checked("rating")[0] || 3, tags: checked("fx"),
+                                       against: $("#against").value, note: $("#note").value, order: c.order });
+    S.project.clips[cur] = j; dirty = false; sidebar();
+    if (!next) return true;
+    const cl = S.project.clips, after = cl.findIndex((x, i) => i > cur && !x.typed), first = cl.findIndex(x => !x.typed);
+    const n = after >= 0 ? after : first;
+    if (n >= 0) { await pick(n, false); msg3("Saved. Here's the next one."); $("#main").scrollTo(0, 0); }
+    else { clipList(); msg3("All your clips are named!"); $("#main").scrollTo(0, 0);
+           if (!$("#n3")) $("#count").after(h("button", { class: "btn", id: "n3", style: "margin-left:12px", onclick: () => go(S.project.movie.name ? 4 : 3) }, "Next →")); }
+    return true;
+  } catch (e) { msg3("Couldn't save: " + e.message + ".", false); $("#msg3").scrollIntoView({ block: "center" }); return false; }
+}
+document.addEventListener("keydown", e => {
+  if (step !== 2 || !$("#v") || e.target.matches("input[type=text], select") || e.ctrlKey || e.altKey || e.metaKey) return;
+  const v = $("#v");
+  const kind = Object.keys(KINDS).find(k => KINDS[k].key === e.key.toLowerCase());
+  if (kind) { e.preventDefault(); if (!$("#killrow").hidden) addMark(v.currentTime || 0, kind); }
+  else if (e.target === v) return;
+  else if (e.key === " " && !e.target.matches("button, input")) { e.preventDefault(); v.paused ? v.play() : v.pause(); }
+  else if (e.key === "ArrowLeft" && !e.target.matches("input")) { e.preventDefault(); v.currentTime = Math.max(0, v.currentTime - 1); }
+  else if (e.key === "ArrowRight" && !e.target.matches("input")) { e.preventDefault(); v.currentTime += 1; }
+  else if (e.key === ",") { v.pause(); v.currentTime = Math.max(0, v.currentTime - 1 / 30); }
+  else if (e.key === ".") { v.pause(); v.currentTime += 1 / 30; }
+});
+window.addEventListener("beforeunload", e => { if (dirty) e.preventDefault(); });
+
+/* ---------- 4. title and credits ---------- */
+function s4() {
+  const m = { ...S.project.movie };
+  const field = (id, label, hint, ph) => h("div", {}, h("label", { class: "f", for: id }, label, hint ? h("small", {}, " " + hint) : null),
+    h("input", { type: "text", id, value: m[id] || "", placeholder: ph, oninput: e => { m[id] = e.target.value; preview(); } }));
+  const fac = h("div", { class: "seg", role: "group", "aria-label": "Faction" });
+  const segBox = h("input", { type: "checkbox", id: "segment", checked: m.segment, onchange: e => { m.segment = e.target.checked; preview(); } });
+  const msg = h("p", { role: "status" });
+  const card = h("div", { class: "titlecard", "aria-label": "Title card preview" });
+  function facButtons() {
+    fac.replaceChildren(h("button", { class: "h", "aria-pressed": String(m.faction !== "alliance"), onclick: () => { m.faction = "horde"; facButtons(); preview(); } }, "Horde"),
+      h("button", { class: "a", "aria-pressed": String(m.faction === "alliance"), onclick: () => { m.faction = "alliance"; facButtons(); preview(); } }, "Alliance"));
+  }
+  function preview() {
+    const tag = m.levels ? `Level ${m.levels}  -  Part ${m.part}` : (m.part ? `Part ${m.part}` : "");
+    card.replaceChildren(h("div", { class: "tc-name" }, (m.name || "Your name").toUpperCase()),
+      m.spec ? h("div", { class: "tc-sub" }, `~ ${m.spec} PvP ~`) : null, tag ? h("div", { class: "tc-tag" }, tag) : null,
+      h("div", { class: "tc-cry", style: `color:${m.faction === "alliance" ? "var(--alliance)" : "var(--horde)"}` },
+        m.segment ? "TO BE CONTINUED..." : (m.faction === "alliance" ? "FOR THE ALLIANCE!" : "FOR THE HORDE!")));
+  }
+  async function save() {
+    try { await api("/api/movie", { fields: m }); await refresh(); msg.className = "ok"; msg.textContent = "Saved."; go(4); }
+    catch (e) { msg.className = "err"; msg.textContent = e.message; }
+  }
+  facButtons(); preview();
+  $("#s4").replaceChildren(...head("Title and credits", "This is what opens your movie, like the old WarcraftMovies classics. The credits list your songs and end with your faction's cry."),
+    h("div", { class: "grid2" },
+      h("div", { class: "card" },
+        field("name", "Character name", "(the big gold title)", "e.g. Lethe"),
+        field("spec", "Spec and class", "", "e.g. Elemental Shaman"),
+        h("div", { class: "grid2", style: "gap:12px" }, field("levels", "Level range", "", "e.g. 40-50"), field("part", "Part", "", "e.g. I or 2")),
+        h("label", { class: "f" }, "Faction"), fac,
+        field("thanks", "Thank-you line", "(in the credits)", "e.g. Special thanks to my guild"),
+        h("label", { class: "f", style: "display:flex; gap:10px; align-items:center; font-weight:normal" }, segBox,
+          "This is one part of a longer video (ends with TO BE CONTINUED...)")),
+      h("div", {}, card, h("p", { class: "hint" }, "A preview: the real title card fades in over your intro clip."))),
+    h("div", { class: "next", style: "gap:14px; align-items:center" }, msg, h("button", { class: "btn", onclick: save }, "Save and continue →")));
+}
+
+/* ---------- 5. make the movie ---------- */
+let poll = null;
+function s5() {
+  const p = S.project, named = p.clips.filter(c => c.typed).length, warn = p.clips.flatMap(c => c.warnings.map(w => [c.file, w]));
+  const unmarked = p.clips.filter(c => !["intro", "travel", "outro"].includes(c.type) && !(c.marks || []).length).map(c => c.file);
+  const item = (ok, text, fix) => h("li", {}, h("span", { class: ok ? "ok" : "err", "aria-hidden": "true" }, ok ? "✓" : "!"),
+    h("span", {}, text, fix && !ok ? h("span", {}, " ", h("button", { class: "link", onclick: () => go(fix[1]) }, fix[0])) : null));
+  const start = h("input", { type: "number", id: "pvstart", min: 0, value: 0, style: "width:90px" });
+  const result = h("div", { id: "result" });
+  $("#s5").replaceChildren(...head("Make the movie", "pvpcut puts your clips in order, cuts them to the beat, adds the oldschool look, title and credits. Try a quick 20-second preview first if you like."),
+    h("div", { class: "grid2" },
+      h("div", { class: "card" }, h("h3", { style: "margin-top:0" }, "Ready?"), h("ul", { class: "checks" },
+        item(p.clips.length > 0, `${p.clips.length} clip(s)`, ["Add clips", 1]),
+        item(named === p.clips.length && p.clips.length > 0, `${named} of ${p.clips.length} named`, ["Name them", 2]),
+        item(!unmarked.length, unmarked.length ? `${unmarked.length} fight clip(s) have no markers, so only their last seconds are used: ${unmarked.join(", ")}` : "Every fight has markers", ["Mark them", 2]),
+        item(p.songs.length > 0, p.songs.length ? "Song: " + p.songs.map(s => s.title).join(", ") : "No song yet", ["Add a song", 1]),
+        item(!!p.movie.name, p.movie.name ? "Title: " + p.movie.name.toUpperCase() : "No title yet", ["Add your name", 3]),
+        item(S.needs.ffmpeg && S.needs.numpy, S.needs.ffmpeg && S.needs.numpy ? "Tools ready" : "Tools missing (see the top of the page)")),
+        warn.length ? h("details", { style: "margin-top:10px" }, h("summary", {}, `${warn.length} note(s) about your clips`),
+          h("ul", {}, warn.map(([f, w]) => h("li", { class: "hint" }, h("b", {}, f), ": " + w)))) : null),
+      h("div", { class: "card" }, h("h3", { style: "margin-top:0" }, "Make it"),
+        h("label", { class: "opt", style: "margin-bottom:12px" },
+          h("input", { type: "checkbox", checked: p.movie.tiles !== false,
+                       onchange: e => api("/api/option", { tiles: e.target.checked }).then(refresh) }),
+          h("span", {}, h("b", {}, "Tile build-up"),
+            h("small", {}, "Up to 4 of your best fights freeze one by one in a 2×2 grid, then all the kills hit at once on the beat. Once, before the big fights."))),
+        h("button", { class: "btn", id: "make", style: "width:100%; padding:16px", onclick: () => make(null) }, "Make the movie"),
+        h("div", { class: "row", style: "margin-top:14px" }, h("button", { class: "btn2", id: "prev", onclick: () => make(+start.value || 0) }, "Quick preview (20 s)"),
+          h("label", { for: "pvstart", class: "hint" }, "starting at second"), start),
+        h("div", { id: "jobbox", style: "margin-top:16px" }))),
+    result);
+  showResult(p.result ? "movie" : null);
+  api("/api/job").then(j => { if (j.running && j.kind !== "install") watch(); });
+}
+async function make(preview) {
+  try { await api("/api/make", { preview }); watch(); }
+  catch (e) { $("#jobbox").replaceChildren(h("p", { class: "err" }, e.message)); }
+}
+function watch() {
+  const bar = h("i"), phase = h("b"), time = h("span", { class: "hint" }), log = h("pre");
+  $("#jobbox").replaceChildren(h("div", { class: "row", style: "justify-content:space-between" }, phase, time),
+    h("div", { class: "bar big-bar", style: "margin:8px 0" }, bar), h("details", {}, h("summary", {}, "Details"), log));
+  for (const b of ["#make", "#prev"]) $(b).disabled = true;
+  clearInterval(poll);
+  poll = setInterval(async () => {
+    const j = await api("/api/job");
+    if (step !== 4) return;
+    phase.textContent = j.phase; bar.style.width = Math.max(3, 100 * (j.progress || 0)) + "%";
+    const s = Math.round((Date.now() / 1000) - j.started); time.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+    log.textContent = (j.log || []).join("\n");
+    if (!j.running) {
+      clearInterval(poll);
+      for (const b of ["#make", "#prev"]) $(b).disabled = false;
+      if (j.error) { phase.className = "err"; phase.textContent = j.error; $("#jobbox details").open = true; return; }
+      phase.className = "ok"; phase.textContent = j.kind === "preview" ? "Preview ready!" : "Your movie is ready!";
+      await refresh(); showResult(j.kind);
+    }
+  }, 1000);
+}
+function showResult(kind) {
+  if (!kind) return $("#result").replaceChildren();
+  const file = kind === "preview" ? S.project.preview : S.project.result;
+  if (!file) return;
+  const pv = kind === "preview";
+  $("#result").replaceChildren(h("div", { class: "card", style: "margin-top:22px" },
+    h("h2", { style: "margin-top:0; color:var(--gold)" }, pv ? "Preview" : "Your movie"),
+    h("video", { controls: true, src: "/out/" + encodeURIComponent(file) + "?t=" + Date.now(), style: "max-height:60vh" }),
+    h("div", { class: "row", style: "margin-top:14px" },
+      h("button", { class: "btn", onclick: () => api("/api/open", { what: "movie", preview: pv }) }, "Open in my video player"),
+      h("button", { class: "btn2", onclick: () => api("/api/open", { what: "movie", preview: pv, select: true }) }, "Show the file"),
+      h("span", { class: "hint" }, file))));
+}
+
+/* ---------- start ---------- */
+(async () => {
+  await refresh();
+  step = S.project ? firstTodo() : 0;
+  sidebar(); render();
+})();
+</script>
+</body>
+</html>

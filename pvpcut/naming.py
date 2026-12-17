@@ -17,11 +17,17 @@ Older names (kill_r4_@14.2_vs-rogue) still work.
 See NAMING.md for the user guide.
 """
 from __future__ import annotations
-import re
+import json, os, re
 from dataclasses import dataclass, field
 from pathlib import Path
 
+# Moments a player can mark while watching a clip (the app's buttons): only kills go in the file name.
+MARK_KINDS = {"start": "The fight starts (first hit)", "kill": "Someone I kill dies", "death": "I die (a fail, or the end of a fight)",
+              "hit": "A big hit or crit", "moment": "Anything else worth keeping in the cut",
+              "end": "The fight is over (the cut ends here)"}
+
 VIDEO_EXTS = {".mp4", ".mkv", ".mov", ".avi", ".wmv", ".webm", ".flv"}
+MUSIC_EXTS = {".mp3", ".wav", ".ogg", ".flac", ".m4a", ".aac", ".wma"}
 
 # type -> (energy weight for the rising run, plain description)
 TYPES = {
@@ -48,6 +54,7 @@ EFFECT_TAGS = {
     "flash":  "White flash on every kill (good and best kills already flash).",
     "mute":   "Turn off the game sound for this clip.",
     "keep":   "Never cut this clip out or shorten it.",
+    "shake":  "Camera shake on the kill (good and best kills shake anyway).",
 }
 EFFECT_ALIASES = {"slow": "slowmo", "slowmotion": "slowmo", "blackwhite": "bw", "grey": "bw", "gray": "bw",
                   "nosnd": "mute", "nosound": "mute", "silent": "mute"}
@@ -78,6 +85,12 @@ class Clip:
     has_audio: bool = True
     kills_source: str = "filename"
     typed: bool = True
+    marks: list = field(default_factory=list)    # extra moments from clip_names.json (see save_name)
+
+    @property
+    def events(self) -> list:
+        """Every marked moment the cut should keep in view: kills, my deaths, big hits, other moments."""
+        return sorted(set(self.kills) | {m["t"] for m in self.marks if m["kind"] != "kill"})
 
     @property
     def is_finale(self):
@@ -141,8 +154,9 @@ def parse(path: Path) -> Clip:
             c.notes.append(raw)
         i += 1
     if not c.typed:
-        c.warnings.append("the name doesn't say what the clip is, so it is treated as a 'kill' "
-                          "(start the name with intro, travel, funny, kill, duel, multi, group, finale or outro)")
+        c.warnings.append("pvpcut doesn't know what this clip is yet, so it is treated as a 'kill'. "
+                          "Use 'Name my clips' (or start the file name with intro, travel, funny, kill, duel, "
+                          "multi, group, finale or outro)")
     c.kills.sort()
     return c
 
@@ -192,6 +206,60 @@ def parse_time_input(text: str) -> list[float]:
     return sorted(out)
 
 
+def parse_against(txt: str) -> tuple[str | None, str | None]:
+    """What a player types for the opponent ('rogue', 'death knight', '1v3') -> (versus, matchup)."""
+    txt = txt.strip().lower()
+    if not txt:
+        return None, None
+    if m := re.match(r"^(\d)\s*(?:v|vs)\s*(\d)$", txt):
+        return None, f"{m.group(1)} vs {m.group(2)}"
+    w = txt.replace("vs", "").split()
+    return TWO_WORD.get(tuple(w[:2])) or CLASSES.get("".join(w)) or txt.title(), None
+
+
+# Names given by the helpers live in this list next to clips/, so the player's own files are never renamed.
+NAMES_FILE = "clip_names.json"
+
+
+def _names_path(clip: Path) -> Path:
+    return clip.parent.parent / NAMES_FILE
+
+
+def load_names(folder: Path) -> dict:
+    f = folder.parent / NAMES_FILE
+    try:
+        return json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def save_name(clip: Path, name: str, marks: list | None = None) -> None:
+    """Remember a pvpcut name for this clip (without touching the clip itself).
+    marks: extra moments that don't fit in a name, [{"t": 12.3, "kind": "death"|"hit"|"moment"|"kill", "note": ""}].
+    Kill times stay in the name; a 'kill' mark only carries its note."""
+    names = load_names(clip.parent)
+    marks = [{"t": round(float(m["t"]), 2), "kind": m["kind"], "note": str(m.get("note", "")).strip()}
+             for m in (marks or []) if m.get("kind") in MARK_KINDS and (m["kind"] != "kill" or m.get("note"))]
+    names[clip.name] = {"name": name, "marks": marks} if marks else name
+    tmp = _names_path(clip).with_suffix(".tmp")
+    tmp.write_text(json.dumps(names, indent=1, ensure_ascii=False), encoding="utf-8")
+    os.replace(tmp, _names_path(clip))
+
+
+def parse_clip(path: Path, names: dict | None = None) -> Clip:
+    """Like parse(), but a name saved by the helpers wins over the file name."""
+    names = load_names(path.parent) if names is None else names
+    if path.name not in names:
+        return parse(path)
+    entry = names[path.name]
+    entry = entry if isinstance(entry, dict) else {"name": entry}
+    c = parse(Path(entry.get("name", "") + path.suffix))
+    c.path = path
+    c.marks = sorted((m for m in entry.get("marks", []) if m.get("kind") in MARK_KINDS), key=lambda m: m["t"])
+    return c
+
+
 def scan_folder(folder: Path) -> list[Clip]:
     files = sorted(p for p in folder.iterdir() if p.suffix.lower() in VIDEO_EXTS)
-    return [parse(p) for p in files]
+    names = load_names(folder)
+    return [parse_clip(p, names) for p in files]

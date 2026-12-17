@@ -1,7 +1,7 @@
 """Find, check and install what pvpcut needs.
 
 Needed:   Python 3.10+, numpy (pip), ffmpeg + ffprobe
-Optional: Tesseract OCR (only for --detect, finding kills on screen)
+Optional: Tesseract OCR (finds kills on screen when a clip has no kill times)
 
 On Windows, missing tools are installed with winget (built into Windows 10/11).
 Tools installed during this run are found right away, without reopening the window.
@@ -61,7 +61,9 @@ def _run(cmd):
 
 
 def install_numpy():
-    return _run([sys.executable, "-m", "pip", "install", "--upgrade", "numpy"])
+    ok = _run([sys.executable, "-m", "pip", "install", "--upgrade", "numpy"])
+    _run([sys.executable, "-m", "pip", "install", "pywebview"])     # optional: the app's own window
+    return ok
 
 
 def _winget(pkg):
@@ -134,9 +136,9 @@ def doctor(install=True, want_ocr=None, assume_yes=False, quiet=False) -> bool:
     ok = st["python"] and st["numpy"] and st["ffmpeg"]
     if not ok:
         print("\nSomething is still missing. If you just installed it, close this window and open it again."
-              "\nStill stuck? See README.md, section "Start (Windows)".")
+              "\nStill stuck? See README.md, section 'Start (Windows)'.")
     else:
-        say("\nAll set." + ("" if st["tesseract"] else " (Kill finding with --detect is off until Tesseract is installed.)"))
+        say("\nAll set." + ("" if st["tesseract"] else " (pvpcut can't find kills on screen by itself until Tesseract is installed; marking them works fine.)"))
     return ok
 
 

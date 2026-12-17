@@ -5,3 +5,13 @@ __pycache__/
 *.mp4
 *.mkv
 *.avi
+test_movie/
+build/
+dist/
+.env
+.env.*
+*.pem
+*.key
+secrets*
+credentials*
+*.zip

@@ -1,6 +1,8 @@
 # Naming your clips
 
-**Easiest way:** open pvpcut and choose **2. Name my clips**. It asks a few questions about each clip and renames it for you. You don't need to read the rest of this page.
+**Easiest way:** open pvpcut and go to **3. Name your clips**. It plays each clip: press **S** where the fight starts and **E** where it's over, **K** when someone you kill dies, **D** when you die (a fail), **H** for a big hit and **M** for any other moment worth keeping, and add a note to any of them if you like. Then click what the clip is and how good it is. Your clip files keep their names; pvpcut remembers its names in `clip_names.json`. You don't need to read the rest of this page.
+
+The words below are what pvpcut understands, if you'd rather type names into the file names yourself.
 
 If you'd rather type names yourself, use plain words with spaces:
 
@@ -42,6 +44,7 @@ This matters most. It lets pvpcut start the clip just before the kill and **land
 | `flash` | White flash on every kill |
 | `mute` | No game sound for this clip |
 | `keep` | Never cut out or shortened |
+| `shake` | Camera shake on the kill (good and best kills shake anyway).|
 
 **5. Who is it against?** (optional) `vs rogue`, `vs death knight`, or odds like `1v3`. Shown on screen for a few seconds, oldschool style.
 
@@ -72,4 +75,4 @@ Put songs in the `music` folder as `01 Artist - Song.mp3`, `02 Artist - Song.mp3
 - Record a few seconds before and after each fight.
 - Turn off announcer addons and big on-screen kill text.
 
-Check your names any time with **3. Check my clips**. It shows how each name was read, and warns about anything it didn't understand.
+The **Make the movie** step warns about anything in a name that pvpcut didn't understand.
